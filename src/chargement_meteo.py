@@ -20,6 +20,7 @@
 
 # %%
 import hashlib
+import time
 from pathlib import Path
 
 import numpy as np
@@ -60,6 +61,31 @@ VILLES = pd.DataFrame(
 VILLES["poids"] = VILLES["population"] / VILLES["population"].sum()
 
 
+def _tranches(debut: str, fin: str, annees: int = 3):
+    """Découpe la période en tranches de quelques années : l'API facture une requête au prorata de sa durée."""
+    d = pd.Timestamp(debut)
+    while d <= pd.Timestamp(fin):
+        f = min(d + pd.DateOffset(years=annees) - pd.Timedelta(days=1), pd.Timestamp(fin))
+        yield d.strftime("%Y-%m-%d"), f.strftime("%Y-%m-%d")
+        d = f + pd.Timedelta(days=1)
+
+
+def _get(params: dict, essais: int = 8) -> dict:
+    """Requête avec relance : au-delà de son quota par minute, l'API répond 429 ; on attend et on réessaie."""
+    for i in range(essais):
+        try:
+            r = requests.get(URL, params=params, timeout=300)
+        except requests.ConnectionError:  # connexion coupée en route : même traitement que le quota
+            r = None
+        if r is not None and r.status_code != 429:
+            r.raise_for_status()
+            return r.json()
+        attente = min(60, 5 * 2**i)
+        print(f"    quota atteint ou connexion coupée, nouvel essai dans {attente} s")
+        time.sleep(attente)
+    raise RuntimeError(f"Open-Meteo injoignable après {essais} essais : {params}")
+
+
 def telecharger(dest: Path = RAW, debut: str = DEBUT, fin: str = FIN, villes: pd.DataFrame = VILLES) -> Path:
     """Télécharge la météo horaire (UTC) de chaque ville une seule fois, au format long, puis réutilise le fichier.
 
@@ -72,18 +98,16 @@ def telecharger(dest: Path = RAW, debut: str = DEBUT, fin: str = FIN, villes: pd
     dest.parent.mkdir(parents=True, exist_ok=True)
     morceaux = []
     for v in villes.itertuples():
-        params = {
-            "latitude": v.lat, "longitude": v.lon,
-            "start_date": debut, "end_date": fin,
-            "hourly": ",".join(VARIABLES), "timezone": "UTC",
-        }
-        r = requests.get(URL, params=params, timeout=300)
-        r.raise_for_status()
-        h = r.json()["hourly"]
-        morceau = pd.DataFrame(h).rename(columns={"time": "date_heure_utc"})
-        morceau.insert(0, "ville", v.ville)
-        morceaux.append(morceau)
-        print(f"  {v.ville} : {len(morceau)} heures")
+        for d, f in _tranches(debut, fin):
+            params = {
+                "latitude": v.lat, "longitude": v.lon,
+                "start_date": d, "end_date": f,
+                "hourly": ",".join(VARIABLES), "timezone": "UTC",
+            }
+            morceau = pd.DataFrame(_get(params)["hourly"]).rename(columns={"time": "date_heure_utc"})
+            morceau.insert(0, "ville", v.ville)
+            morceaux.append(morceau)
+        print(f"  {v.ville} : ok")
     tmp = dest.with_suffix(".part")
     pd.concat(morceaux).to_csv(tmp, index=False)
     tmp.rename(dest)
