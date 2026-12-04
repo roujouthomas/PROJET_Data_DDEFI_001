@@ -3,7 +3,7 @@
 Groupe 8
 
 Thomas Roujou : Chef (ML specialist)
-Thomas Traineau : Chef plus petit (IA specialist)
+Thomas Traineau : Chef plus petit (IA specialist) - intéressé par la finance d'entreprise et les applications de l'IA pour améliorer les process dans les entreprises liés à la transition énergétique
 Martin goy : petite mains
 
 fetch automatique pour recup la dernière version --> aller dans la case des commits --> fleches vers le bas --> mettre toujours 
