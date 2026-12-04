@@ -127,5 +127,5 @@ Conséquence pour nous : un modèle entraîné sur la consommation publiée évi
 > Chaque membre écrit sa propre ligne : parcours, métier visé, pourquoi cette option, centres d'intérêt.
 
 - **Thomas Roujou** : Étudiant en finance de marché spécialisé en structuration de produits dérivés et stratégies systématiques, avec un fort attrait pour le machine learning, je cherche à en apprendre plus sur l'analyse de données et la gestion d'un projet d'analyse automatique.
-- **Thomas Traineau** : À COMPLÉTER
+- **Thomas Traineau** : Interessé par la finance d'entreprise et l'intégration de l'IA pour optimiser les processus liés à la transition énergétique.
 - **Martin Goy** : Étudiant en finance de marché, je souhaite m'orienter vers la structuration après une première expérience sur les marchés de taux ; j'ai choisi cette option pour maîtriser les outils d'analyse de données et de machine learning qui deviennent incontournables pour comprendre et anticiper les marchés.
