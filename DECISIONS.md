@@ -68,6 +68,16 @@ Une décision sans alternative n'est pas une décision, c'est un constat.
 - Alternatives rejetées : la température quotidienne régionale d'ODRE (seulement depuis 2016, au pas journalier) ; les stations Météo-France en source principale (un fichier par département, des stations qui ouvrent et ferment), gardées comme contrôle.
 - À faire au jalon 2 : choisir les villes et leurs poids, vérifier heure par heure la couverture des prévisions archivées (des trous existent début 2024).
 
+## 2026-12-04 · Température France : 13 villes pondérées par la population
+
+- Décision (répond au « À faire » de l'entrée précédente) : une grande ville par région métropolitaine (13 régions, Corse comprise), moyenne pondérée par la population régionale INSEE 2021. On en dérive une température lissée (demi-vie 24 h, inertie des bâtiments) et des degrés-jours (chauffage sous 15 °C, climatisation au-dessus de 20 °C).
+- Alternatives rejetées :
+  - Paris seule (ce que fait le notebook Colab) : Paris ne pèse qu'environ 18 % de la population, et une vague de froid sur l'Est ou le Sud lui échappe ;
+  - la moyenne simple des villes : elle donnerait à Ajaccio le même poids qu'à Paris ;
+  - pondérer par la consommation régionale d'électricité (éCO₂mix régional) : plus juste pour le chauffage électrique, mais un second téléchargement lourd ; gardée comme amélioration, avec des poids calculés sur le pli d'entraînement seulement.
+- Reste à faire : les prévisions de la veille (Previous Runs API) pour l'évaluation 2024-2025, avec les mêmes villes et les mêmes poids.
+- Preuve : `src/chargement_meteo.py` ; `tests/test_meteo.py` (poids, renormalisation si une ville manque, causalité du lissage).
+
 ## À écrire avant `make compare` (jalon 2)
 
 - **Règle du champion** : [quel modèle gagne, sur quelle métrique, avec quel intervalle, et ce qu'on fait en cas d'égalité]. Tant que ce titre n'est pas écrit ici, `make compare` refuse de tourner.
