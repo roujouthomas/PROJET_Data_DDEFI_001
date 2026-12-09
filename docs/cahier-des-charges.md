@@ -1,7 +1,10 @@
 # Cahier des charges : Watt Data Conseil × RTE, prévision de la consommation électrique
 
-> Jalon 1, projet data DDEFI 2026-2027, Centrale Méditerranée, groupe 8.
-> Équipe : Thomas Roujou, Thomas Traineau, Martin Goy.
+**Groupe 8**
+
+Thomas Roujou, Thomas Traineau, Martin Goy
+
+> Jalon 1, projet data DDEFI 2026-2027, Centrale Méditerranée.
 > Les décisions et leurs alternatives rejetées sont datées dans `DECISIONS.md`.
 
 ## La persona : qui nous incarnons
