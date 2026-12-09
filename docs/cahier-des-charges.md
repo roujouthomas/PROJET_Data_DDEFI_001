@@ -128,14 +128,11 @@ Conséquence pour nous : un modèle entraîné sur la consommation publiée évi
 
 ## Qui nous sommes vraiment
 
-> Chaque membre écrit sa propre ligne : parcours, métier visé, pourquoi cette option, centres d'intérêt.
-
 - **Thomas Roujou** : Étudiant en finance de marché spécialisé en structuration de produits dérivés et stratégies systématiques, avec un fort attrait pour le machine learning, je cherche à en apprendre plus sur l'analyse de données et la gestion d'un projet d'analyse automatique.
 
 - **Thomas Traineau** :
-  
-- Étudiant en 3e année, spécialisé en finance d'entreprise, je m'intéresse à la façon dont l'IA peut rendre plus efficaces les processus de la transition énergétique, dans la mobilité électrique, l'énergie ou l'industrie.
-- J'ai découvert ce secteur de l'intérieur chez Pelikan Mobility, une startup de la mobilité électrique, où j'ai été le bras droit du CEO. J'ai travaillé avec lui sur des sujets stratégiques, financiers et opérationnels, ce qui m'a appris à passer vite de l'analyse à l'exécution. Avant ça, chez Korelya Capital, j'ai découvert le growth equity : comment on évalue une entreprise en croissance, et ce qui fait qu'un modèle tient sur la durée.
-- Aujourd'hui, je veux réunir ces deux expériences. D'un côté, la rigueur de la finance pour piloter, modéliser et financer des projets. De l'autre, l'IA pour automatiser et mieux décider là où les gains sont concrets. Je cherche un stage de fin d'études à partir de fin mars 2027, dans une entreprise qui travaille sur le climat, l'énergie ou la mobilité électrique.
+    Étudiant en 3e année, spécialisé en finance d'entreprise, je m'intéresse à la façon dont l'IA peut rendre plus efficaces les processus de la transition énergétique, dans la mobilité électrique, l'énergie ou l'industrie.
+    J'ai découvert ce secteur de l'intérieur chez Pelikan Mobility, une startup de la mobilité électrique, où j'ai été le bras droit du CEO. J'ai travaillé avec lui sur des sujets stratégiques, financiers et opérationnels, ce qui m'a appris à passer vite de l'analyse à l'exécution. Avant ça, chez Korelya Capital, j'ai découvert le growth equity : comment on évalue une entreprise en croissance, et ce qui fait qu'un modèle tient sur la durée.
+    Aujourd'hui, je veux réunir ces deux expériences. D'un côté, la rigueur de la finance pour piloter, modéliser et financer des projets. De l'autre, l'IA pour automatiser et mieux décider là où les gains sont concrets. Je cherche un stage de fin d'études à partir de fin mars 2027, dans une entreprise qui travaille sur le climat, l'énergie ou la mobilité électrique.
 
 - **Martin Goy** : Étudiant en finance de marché, je souhaite m'orienter vers la structuration après une première expérience sur les marchés de taux ; j'ai choisi cette option pour maîtriser les outils d'analyse de données et de machine learning qui deviennent incontournables pour comprendre et anticiper les marchés. En dehors des cours, je pratique et suis beaucoup de sport, et je m'intéresse aux stratégies de différents jeux de cartes.
