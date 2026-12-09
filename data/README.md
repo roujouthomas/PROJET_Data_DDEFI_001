@@ -8,3 +8,6 @@
   - `data/raw/eco2mix_definitif_15min.csv` : l'export ODRE au pas de 15 minutes ;
   - `data/raw/eco2mix_horaire.csv` : la moyenne horaire, une ligne par heure (122 736 heures, dont 14 sans consommation), horodatée en UTC.
 - **Empreinte** : `data/sha256.txt` contient le SHA-256 du fichier horaire. On hache le fichier horaire plutôt que l'export brut, parce que la forme de l'export (ordre des colonnes, guillemets) peut changer sans que les chiffres changent. Si l'empreinte change, `make reproduce` s'arrête : écrire pourquoi dans `DECISIONS.md` avant de la mettre à jour.
+- **Fichiers du notebook complet** (`notebooks/projetDataEnergyForecast_propre.ipynb`), eux aussi absents du dépôt :
+  - `data/raw/eco2mix_national.csv` : l'export ODRE complet 2012-2026, toutes colonnes, environ 100 Mo ; réservé à l'exploration (parties A et B), jamais haché ni utilisé par `src/energie` ;
+  - `data/raw/meteo_villes.csv` : la température horaire de 13 villes (Open-Meteo, CC BY 4.0, réanalyse ERA5), produite par `src/chargement_meteo.py` ou par la partie D du notebook ; c'est de la météo réalisée, pas la prévision de la veille.
