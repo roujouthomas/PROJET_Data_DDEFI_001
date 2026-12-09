@@ -43,11 +43,25 @@ Si ce n'est pas le cas, l'un des quatre a bougé : données, code, graine, envir
 | `src/energie/` | le code qui compte : `data`, `split`, `features`, `model`, `evaluate`, `compare` |
 | `src/chargement_donnees.py` | la première exploration du jeu complet 2012-2026 (toutes les colonnes) |
 | `batch/` | les scripts de traitement par lots : préparer, entraîner, prédire, évaluer |
-| `notebooks/` | `01_exploration.ipynb`, `chargement_donnees.ipynb` |
+| `notebooks/` | `01_exploration.ipynb`, `chargement_donnees.ipynb`, `projetDataEnergyForecast_propre.ipynb` (voir ci-dessous) |
 | `tests/` | contrat de schéma, coupe figée, absence de fuite, propriétés des modèles, robustesse |
 | `app/` | une interface minimale : on choisit un jour, on voit notre prévision, celle de RTE et le réalisé |
 | `config.yaml` | la graine, la période, la coupe par années, l'horizon, les retards, les colonnes interdites |
 | `metrics.json`, `compare.json` | ce que `make reproduce` et `make compare` produisent |
+
+## Le notebook d'exploration complet
+
+`notebooks/projetDataEnergyForecast_propre.ipynb` est la dernière version du notebook Colab du projet : téléchargement éCO₂mix,
+exploration, régressions linéaires, ajout de la météo (Open-Meteo), gradient boosting, synthèse. Il est commité sans ses sorties
+(règle du dépôt) : on les régénère en l'exécutant.
+
+C'est un travail **exploratoire** qui ne suit pas encore toutes les règles du dépôt, ce qui explique l'écart avec les chiffres de `metrics.json` :
+
+- il télécharge lui-même `data/raw/eco2mix_national.csv` (jeu complet 2012-2026, toutes les colonnes) au lieu de passer par `energie.data` ;
+- ses coupes entraînement/test utilisent `train_test_split` (`random_state=42`), pas la coupe chronologique de `config.yaml` ;
+- il n'importe pas `src/energie` et n'utilise pas la graine du projet.
+
+Le porter sur le pipeline (`energie.data`, `energie.split`, `energie.features`) est la prochaine étape avant le rendu final.
 
 ## Les modèles
 
