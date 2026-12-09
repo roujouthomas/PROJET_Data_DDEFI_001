@@ -38,6 +38,7 @@ Si ce n'est pas le cas, l'un des quatre a bougé : données, code, graine, envir
 |---|---|
 | `docs/cahier-des-charges.md` | la décision servie, en six lignes puis en détail ; modifié par pull request |
 | `docs/git-branches.md` | comment on travaille à plusieurs : branches, pull requests, revue, conflits, tags |
+| `docs/resultats/` | les graphiques et le tableau de synthèse exportés par le notebook complet : c'est là qu'on lit ses résultats sur GitHub |
 | `DECISIONS.md` | le journal : une entrée datée par décision, avec l'alternative rejetée |
 | `data/README.md` | l'origine des données, la licence, l'empreinte SHA-256 |
 | `src/energie/` | le code qui compte : `data`, `split`, `features`, `model`, `evaluate`, `compare` |
@@ -52,7 +53,7 @@ Si ce n'est pas le cas, l'un des quatre a bougé : données, code, graine, envir
 
 ## Le notebook complet
 
-`notebooks/projetDataEnergyForecast_propre.ipynb` est le notebook du projet : téléchargement éCO₂mix, exploration, régressions linéaires, météo (Open-Meteo), gradient boosting, synthèse. Il est commité sans ses sorties (règle du dépôt) : on les régénère en l'exécutant, et son tableau de synthèse est produit par le code, sans chiffre saisi à la main.
+`notebooks/projetDataEnergyForecast_propre.ipynb` est le notebook du projet : téléchargement éCO₂mix, exploration, régressions linéaires, météo (Open-Meteo), gradient boosting, synthèse. Il est commité sans ses sorties (règle du dépôt) : on les régénère en l'exécutant, son tableau de synthèse est produit par le code, sans chiffre saisi à la main, et ses graphiques et ce tableau sont exportés dans `docs/resultats/` (à commiter après chaque exécution).
 
 | Parties | Source des données | Règles |
 |---|---|---|
