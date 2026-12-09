@@ -42,12 +42,24 @@ Si ce n'est pas le cas, l'un des quatre a bougé : données, code, graine, envir
 | `data/README.md` | l'origine des données, la licence, l'empreinte SHA-256 |
 | `src/energie/` | le code qui compte : `data`, `split`, `features`, `model`, `evaluate`, `compare` |
 | `src/chargement_donnees.py` | la première exploration du jeu complet 2012-2026 (toutes les colonnes) |
+| `src/chargement_meteo.py` | la température France : 13 villes pondérées par la population, Open-Meteo, hors `energie` pour l'instant |
 | `batch/` | les scripts de traitement par lots : préparer, entraîner, prédire, évaluer |
-| `notebooks/` | `01_exploration.ipynb`, `chargement_donnees.ipynb` |
-| `tests/` | contrat de schéma, coupe figée, absence de fuite, propriétés des modèles, robustesse |
+| `notebooks/` | `01_exploration.ipynb`, `chargement_donnees.ipynb`, `projetDataEnergyForecast_propre.ipynb` (voir « Le notebook complet ») |
+| `tests/` | contrat de schéma, coupe figée, absence de fuite, propriétés des modèles, robustesse, météo, notebooks |
 | `app/` | une interface minimale : on choisit un jour, on voit notre prévision, celle de RTE et le réalisé |
 | `config.yaml` | la graine, la période, la coupe par années, l'horizon, les retards, les colonnes interdites |
 | `metrics.json`, `compare.json` | ce que `make reproduce` et `make compare` produisent |
+
+## Le notebook complet
+
+`notebooks/projetDataEnergyForecast_propre.ipynb` est le notebook du projet : téléchargement éCO₂mix, exploration, régressions linéaires, météo (Open-Meteo), gradient boosting, synthèse. Il est commité sans ses sorties (règle du dépôt) : on les régénère en l'exécutant, et son tableau de synthèse est produit par le code, sans chiffre saisi à la main.
+
+| Parties | Source des données | Règles |
+|---|---|---|
+| A et B (téléchargement, exploration) | le jeu complet éCO₂mix 2012-2026, toutes colonnes, téléchargé par le notebook (`data/raw/eco2mix_national.csv`, non haché) | descriptif seulement : aucun modèle, aucun choix de variable |
+| C à F (modèles, météo, synthèse) | `energie.data`, `energie.split`, `energie.features` : définitives 2012-2025, coupe figée de `config.yaml`, graine du projet | retards ≥ 36 h, ni production ni échanges ni prévision RTE en variables, test 2025 jamais lu |
+
+La partie C contrôle ses chiffres contre `metrics.json` (même OLS, même validation 2024). La météo vient de `src/chargement_meteo.py` (13 villes pondérées par la population). Le gradient boosting du notebook est celui de scikit-learn (`HistGradientBoostingRegressor`), exploratoire : le modèle lourd du dépôt reste le XGBoost de `energie.model.heavy` (à faire). La météo du notebook est la météo réalisée (ERA5), pas celle prévue la veille : ses résultats avec météo sont optimistes (`DECISIONS.md`, entrée du 2026-12-09).
 
 ## Les modèles
 

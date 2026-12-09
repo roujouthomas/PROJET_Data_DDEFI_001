@@ -9,5 +9,7 @@ xlrd
 requests
 pytest
 matplotlib
+seaborn
+plotly
 nbformat
 # Facultatif, hors lock (lourd) : pip install jupyter streamlit

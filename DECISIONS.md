@@ -72,11 +72,19 @@ Une décision sans alternative n'est pas une décision, c'est un constat.
 
 - Décision (répond au « À faire » de l'entrée précédente) : une grande ville par région métropolitaine (13 régions, Corse comprise), moyenne pondérée par la population régionale INSEE 2021. On en dérive une température lissée (demi-vie 24 h, inertie des bâtiments) et des degrés-jours (chauffage sous 15 °C, climatisation au-dessus de 20 °C).
 - Alternatives rejetées :
-  - Paris seule (ce que fait le notebook Colab) : Paris ne pèse qu'environ 18 % de la population, et une vague de froid sur l'Est ou le Sud lui échappe ;
+  - Paris seule (ce que faisait le notebook Colab avant le 2026-12-09) : Paris ne pèse qu'environ 18 % de la population, et une vague de froid sur l'Est ou le Sud lui échappe ;
   - la moyenne simple des villes : elle donnerait à Ajaccio le même poids qu'à Paris ;
   - pondérer par la consommation régionale d'électricité (éCO₂mix régional) : plus juste pour le chauffage électrique, mais un second téléchargement lourd ; gardée comme amélioration, avec des poids calculés sur le pli d'entraînement seulement.
 - Reste à faire : les prévisions de la veille (Previous Runs API) pour l'évaluation 2024-2025, avec les mêmes villes et les mêmes poids.
 - Preuve : `src/chargement_meteo.py` ; `tests/test_meteo.py` (poids, renormalisation si une ville manque, causalité du lissage).
+
+## 2026-12-09 · Le notebook Colab passe sur le pipeline
+
+- Décision : `notebooks/projetDataEnergyForecast_propre.ipynb` garde ses parties A et B (téléchargement du jeu complet 2012-2026 et exploration, descriptives) et mesure tous ses modèles (parties C à F) sur les plis de `energie.split` : entraînement 2012-2023, validation 2024, retards de 48 h et 168 h, graine de `config.yaml`. La météo vient de `src/chargement_meteo.py` (13 villes pondérées). Le pli de test 2025 n'est jamais lu. Le gradient boosting du notebook (`HistGradientBoostingRegressor`) règle son nombre d'itérations par validation croisée temporelle sur l'entraînement seulement ; il reste exploratoire, le modèle lourd est le XGBoost du jalon 3.
+- Alternative rejetée : garder les coupes du Colab (entraînement jusqu'en 2024, validation 2025, test de janvier à août 2026, tout en consolidé). Rejetée : le test était relu à chaque exécution, les données de 2026 sont encore révisées par RTE, et les chiffres ne se comparaient ni à `metrics.json` ni à la prévision RTE corrigée du dépôt.
+- Retiré du notebook, car contraire aux garde-fous : le retard de 24 h comme variable (gardé seulement pour chiffrer la fuite, partie C.5) ; `prevision_j1` comme variable ; les échanges avec les pays voisins ; les projections sur 2026. Les anciens essais sont dans l'historique Git.
+- Limite connue : la température est la météo réalisée (ERA5), pas la prévision de la veille ; les résultats avec météo sont optimistes tant que l'évaluation sur prévisions archivées n'est pas faite.
+- Preuve : la partie C.3 du notebook vérifie ses chiffres contre `metrics.json` ; `tests/test_notebooks.py` vérifie que les notebooks sont sans sorties, que le notebook complet passe par `energie`, utilise la graine du projet et ne lit jamais le pli de test.
 
 ## À écrire avant `make compare` (jalon 2)
 
