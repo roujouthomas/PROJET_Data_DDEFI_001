@@ -84,3 +84,13 @@ def test_baseline_beats_naive_on_validation(cfg):
     mae_naif = metrics(y, load_model("naive").predict(X))["mae_mw"]
     mae_ols = metrics(y, load_model("baseline").predict(X))["mae_mw"]
     assert mae_ols < 0.9 * mae_naif
+
+
+def test_ic_ecart_mae_nul_si_meme_prevision():
+    from energie.sans_2020 import ic_ecart_mae
+    y = np.arange(48.0)
+    pred = y + np.tile([1.0, -2.0], 24)
+    jours = np.repeat([1, 2], 24)
+    assert ic_ecart_mae(y, pred, pred, jours, seed=0) == (0.0, 0.0, 0.0)
+    e, lo, hi = ic_ecart_mae(y, pred + 1.0 * (pred > y), pred, jours, seed=0)
+    assert lo <= e <= hi and e > 0

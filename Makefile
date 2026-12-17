@@ -19,6 +19,9 @@ couts:           ## le coût d'un MWh d'écart en 2024 (prix RTE + spot), à rep
 metrics:         ## les métriques sur la validation : metrics.json
 	$(PY) -m energie.evaluate --config config.yaml --out metrics.json
 
+sans2020:        ## l'OLS avec et sans 2020, sur la validation (DECISIONS.md, 2026-12-17)
+	$(PY) -m energie.sans_2020 --config config.yaml
+
 compare:         ## jalon 2 : les trois modèles sur le test, une seule fois : compare.json
 	$(PY) -m energie.compare --config config.yaml --out compare.json
 
@@ -34,4 +37,4 @@ app:             ## l'interface minimale
 clean:
 	rm -rf data/processed models/*.pkl metrics.json compare.json predictions.csv
 
-.PHONY: reproduce data split train couts metrics compare predict test app clean
+.PHONY: reproduce data split train couts metrics sans2020 compare predict test app clean

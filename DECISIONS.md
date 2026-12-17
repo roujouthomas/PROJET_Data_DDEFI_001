@@ -95,6 +95,13 @@ Une décision sans alternative n'est pas une décision, c'est un constat.
 - Alternative rejetée : le prix de règlement des écarts (PRE) des responsables d'équilibre. Rejetée : il inclut des incitations pour les acteurs de marché, alors que notre commanditaire est RTE, qui paie l'énergie d'ajustement.
 - Remplace l'entrée du 2026-11-23 (« pas de chiffre tant qu'il n'est pas sourcé ») : le chiffre est maintenant sourcé.
 
+## 2026-12-17 · 2020 reste dans l'entraînement : la retirer dégrade l'OLS
+
+- Décision : on garde 2020, comme prévu le 2026-11-25, maintenant que l'effet est mesuré. Retirer l'année entière dégrade la MAE de validation 2024 de **+37 MW** (2 425 contre 2 388 MW), IC à 95 % [+23 ; +51] par bootstrap par blocs de jours : l'écart est établi. Retirer seulement le premier confinement (17 mars au 10 mai 2020) la dégrade aussi, de +17 MW [+7 ; +27]. Le coût des écarts bouge peu (350 M€ sans 2020 contre 348 M€).
+- Lecture : l'OLS surestime déjà 2024 (biais +860 MW), parce que la consommation a baissé depuis 2022 (sobriété, prix). Les heures basses de 2020 tirent les prévisions vers le bas ; sans elles, le biais monte à +974 MW. 2020 n'aide donc pas parce qu'elle ressemble à 2024, mais parce qu'elle compense en partie un niveau trop haut : la vraie piste est de traiter la baisse post-2022 (tendance, ou poids plus fort aux années récentes), pas de retirer des années.
+- Preuve : `make sans2020` (module `src/energie/sans_2020.py`) refait les trois entraînements et les intervalles, sur la validation seulement ; le test n'est pas lu.
+- Alternative rejetée : retirer 2020 « parce que c'est une année anormale ». Rejetée : la mesure dit le contraire.
+
 ## À écrire avant `make compare` (jalon 2)
 
 - **Règle du champion** : [quel modèle gagne, sur quelle métrique, avec quel intervalle, et ce qu'on fait en cas d'égalité]. Tant que ce titre n'est pas écrit ici, `make compare` refuse de tourner.
