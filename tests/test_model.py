@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 from sklearn.linear_model import LinearRegression
 
-from energie.evaluate import metrics
+from energie.evaluate import cout_ecarts_eur, metrics
 from energie.features import lag_columns, make_pipeline, split_xy
 from energie.model import MODELS_DIR, SameHourLastWeek, load_model
 from energie.split import load_fold
@@ -64,6 +64,15 @@ def test_metrics_on_a_known_case():
     assert m["mae_mw"] == 10.0 and m["biais_mw"] == 5.0 and m["part_sous_estimee"] == 0.25
     # sous-estimation de 10 pondérée 3 fois : (30 + 10 + 0 + 20) / 4 = 15
     assert m["cout_asymetrique"] == 15.0
+
+
+def test_cout_en_euros_sur_un_cas_connu():
+    # 10 MWh sous-estimés à 20 €, 10 + 20 MWh surestimés à 10 € : 200 + 300 = 500 €
+    prix = {"sous_estime": 20, "surestime": 10}
+    assert cout_ecarts_eur([100, 100, 100, 100], [90, 110, 100, 120], prix) == 500.0
+    # le même cas, 100 000 fois : 50 M€ dans metrics.json
+    m = metrics([100] * 400_000, [90, 110, 100, 120] * 100_000, cout_mwh=prix)
+    assert m["cout_ecarts_meur"] == 50.0
 
 
 def test_baseline_beats_naive_on_validation(cfg):

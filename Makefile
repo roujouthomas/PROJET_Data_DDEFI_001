@@ -13,6 +13,9 @@ split:           ## la coupe figée par années : 2012-2023, 2024, 2025
 train:           ## le modèle naïf (J-7) et l'OLS
 	$(PY) -m energie.model --config config.yaml
 
+couts:           ## le coût d'un MWh d'écart en 2024 (prix RTE + spot), à reporter dans config.yaml
+	$(PY) -m energie.couts --check
+
 metrics:         ## les métriques sur la validation : metrics.json
 	$(PY) -m energie.evaluate --config config.yaml --out metrics.json
 
@@ -31,4 +34,4 @@ app:             ## l'interface minimale
 clean:
 	rm -rf data/processed models/*.pkl metrics.json compare.json predictions.csv
 
-.PHONY: reproduce data split train metrics compare predict test app clean
+.PHONY: reproduce data split train couts metrics compare predict test app clean

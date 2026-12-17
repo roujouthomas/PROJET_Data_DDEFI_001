@@ -22,10 +22,15 @@ horizon_max_heures: 36
 # Les retards de consommation utilisés comme variables, en heures. Tous >= horizon_max_heures.
 lags_heures: [48, 168]
 
-# Coût d'un MW sous-estimé divisé par le coût d'un MW surestimé.
-# À COMPLÉTER à partir des prix de règlement des écarts de RTE. Tant que c'est null,
-# le coût asymétrique n'est pas calculé : on n'invente pas de chiffre.
-ratio_cout_sous_sur: null
+# Coût d'un MWh d'écart en 2024 (année de validation), en €/MWh, calculé par `make couts`
+# (src/energie/couts.py) à partir des prix d'ajustement de RTE et du prix spot (Ember, ENTSO-E) :
+#   sous-estimé = prix ajustement hausse − spot ; surestimé = spot − prix ajustement baisse.
+# Voir DECISIONS.md, 2026-12-17. Ordre de grandeur, borne haute : c'est l'écart entre modèles qui compte.
+cout_mwh_eur:
+  sous_estime: 21.5
+  surestime: 14.3
+# Coût d'un MW sous-estimé divisé par le coût d'un MW surestimé (21,5 / 14,3).
+ratio_cout_sous_sur: 1.51
 
 # Les colonnes qui n'entrent jamais dans un modèle (garde-fous, cahier des charges ligne 4) :
 # prevision_j1 est la référence à battre, pas une variable ; les autres sont publiées en même

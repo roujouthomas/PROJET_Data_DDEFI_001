@@ -86,6 +86,15 @@ Une décision sans alternative n'est pas une décision, c'est un constat.
 - Limite connue : la température est la météo réalisée (ERA5), pas la prévision de la veille ; les résultats avec météo sont optimistes tant que l'évaluation sur prévisions archivées n'est pas faite.
 - Preuve : la partie C.3 du notebook vérifie ses chiffres contre `metrics.json` ; `tests/test_notebooks.py` vérifie que les notebooks sont sans sorties, que le notebook complet passe par `energie`, utilise la graine du projet et ne lit jamais le pli de test.
 
+## 2026-12-17 · Coût d'une erreur : 21,5 € le MWh sous-estimé, 14,3 € le MWh surestimé
+
+- Décision : on chiffre une erreur de prévision au prix qu'elle coûte au système. Un MWh sous-estimé est trouvé en temps réel sur le mécanisme d'ajustement au lieu d'être acheté la veille : son surcoût est le prix moyen pondéré des ajustements à la hausse moins le prix spot. Un MWh surestimé, acheté au spot, est revendu à la baisse : son surcoût est le prix spot moins le prix moyen pondéré à la baisse. Moyennés sur les 8 784 heures de 2024 (année de validation) : **21,5 €/MWh sous-estimé, 14,3 €/MWh surestimé**, soit `ratio_cout_sous_sur` = 1,51. Les deux prix sont dans `config.yaml` (`cout_mwh_eur`), le coût des écarts de chaque modèle dans `metrics.json` (`cout_ecarts_meur`).
+- Sources : RTE, Portail Services, « Marché > Énergie d'équilibrage > Prix » (fichiers mensuels au pas de 30 minutes, téléchargement libre) ; Ember, « European wholesale electricity price data » (prix day-ahead horaires de la France, données ENTSO-E, CC BY 4.0). `make couts` refait le calcul et vérifie l'empreinte du fichier horaire (`data/sha256_prix.txt`).
+- Résultat sur la validation 2024 : naïf 516 M€, OLS 348 M€, prévision J-1 de RTE 261 M€ brute et 164 M€ corrigée de son écart de 2023. **L'OLS coûte 87 M€ de plus que la prévision brute de RTE, et 184 M€ de plus que la prévision corrigée** : c'est la barre à franchir, en euros.
+- Limites : (1) c'est une borne haute ; toute l'erreur de la prévision de la veille n'est pas réglée au prix des ajustements, les acteurs se rééquilibrent en partie en infrajournalier. Seul l'écart entre modèles est à lire, pas le niveau. (2) Les prix d'ajustement ont des pointes extrêmes : en coupant les 1 % extrêmes de chaque côté, le rapport tombe à 1,27 (19,6 € contre 15,4 €). (3) Avec le prix de chaque heure au lieu de la moyenne annuelle, les coûts montent (OLS 560 M€, RTE corrigée 216 M€) : les erreurs tombent plus souvent aux heures où l'ajustement est cher. Le classement des modèles ne change pas.
+- Alternative rejetée : le prix de règlement des écarts (PRE) des responsables d'équilibre. Rejetée : il inclut des incitations pour les acteurs de marché, alors que notre commanditaire est RTE, qui paie l'énergie d'ajustement.
+- Remplace l'entrée du 2026-11-23 (« pas de chiffre tant qu'il n'est pas sourcé ») : le chiffre est maintenant sourcé.
+
 ## À écrire avant `make compare` (jalon 2)
 
 - **Règle du champion** : [quel modèle gagne, sur quelle métrique, avec quel intervalle, et ce qu'on fait en cas d'égalité]. Tant que ce titre n'est pas écrit ici, `make compare` refuse de tourner.

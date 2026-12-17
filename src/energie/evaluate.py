@@ -30,8 +30,17 @@ def asymmetric_cost(y, pred, ratio: float) -> float:
     return float(np.mean(np.where(e < 0, -ratio * e, e)))
 
 
-def metrics(y, pred, ratio: float | None = None) -> dict:
-    """Le bloc de métriques complet pour une prévision sur un pli. Les heures sans prévision sont ignorées."""
+def cout_ecarts_eur(y, pred, cout_mwh: dict) -> float:
+    """Le coût total des écarts en euros : chaque MWh sous-estimé et surestimé, à son prix (config.yaml)."""
+    e = np.asarray(pred, dtype=float) - np.asarray(y, dtype=float)
+    return float(np.sum(np.where(e < 0, -e * cout_mwh["sous_estime"], e * cout_mwh["surestime"])))
+
+
+def metrics(y, pred, ratio: float | None = None, cout_mwh: dict | None = None) -> dict:
+    """Le bloc de métriques complet pour une prévision sur un pli. Les heures sans prévision sont ignorées.
+
+    Avec cout_mwh (€/MWh sous-estimé et surestimé), ajoute le coût des écarts sur le pli, en millions d'euros.
+    """
     y = np.asarray(y, dtype=float)
     pred = np.asarray(pred, dtype=float)
     ok = ~np.isnan(pred) & ~np.isnan(y)
@@ -46,6 +55,8 @@ def metrics(y, pred, ratio: float | None = None) -> dict:
         "part_sous_estimee": round(float(np.mean(e < 0)), 4),
     }
     out["cout_asymetrique"] = None if ratio is None else round(asymmetric_cost(y, pred, ratio), 1)
+    if cout_mwh is not None:
+        out["cout_ecarts_meur"] = round(cout_ecarts_eur(y, pred, cout_mwh) / 1e6, 1)
     return out
 
 
@@ -63,12 +74,12 @@ def rte_bias_previous_year(cfg: dict, fold: str) -> float:
     return float((d[REFERENCE] - d[TARGET]).mean())
 
 
-def references(df, y, cfg: dict, fold: str, ratio) -> dict:
+def references(df, y, cfg: dict, fold: str, ratio, cout_mwh=None) -> dict:
     """La prévision J-1 de RTE, brute et corrigée de son écart moyen de l'année précédente."""
     biais = rte_bias_previous_year(cfg, fold)
-    corrigee = metrics(y, df[REFERENCE] - biais, ratio)
+    corrigee = metrics(y, df[REFERENCE] - biais, ratio, cout_mwh)
     corrigee["correction_mw"] = round(-biais, 1)
-    return {"reference_rte_j1": metrics(y, df[REFERENCE], ratio), "reference_rte_j1_corrigee": corrigee}
+    return {"reference_rte_j1": metrics(y, df[REFERENCE], ratio, cout_mwh), "reference_rte_j1_corrigee": corrigee}
 
 
 def evaluate_models(cfg: dict, fold: str = "validation") -> dict:
@@ -76,18 +87,20 @@ def evaluate_models(cfg: dict, fold: str = "validation") -> dict:
     df = load_fold(fold)
     X, y = split_xy(df, cfg)
     ratio = cfg.get("ratio_cout_sous_sur")
+    cout_mwh = cfg.get("cout_mwh_eur")
     a0, a1 = cfg["split"][fold]
-    out = {"pli": fold, "annees": [a0, a1], "ratio_cout_sous_sur": ratio, "modeles": {}}
+    out = {"pli": fold, "annees": [a0, a1], "ratio_cout_sous_sur": ratio, "cout_mwh_eur": cout_mwh, "modeles": {}}
     for name in ("naive", "baseline"):
-        out["modeles"][name] = metrics(y, load_model(name).predict(X), ratio)
-    out["modeles"].update(references(df, y, cfg, fold, ratio))
+        out["modeles"][name] = metrics(y, load_model(name).predict(X), ratio, cout_mwh)
+    out["modeles"].update(references(df, y, cfg, fold, ratio, cout_mwh))
     return out
 
 
 def print_table(res: dict) -> None:
     for name, m in res["modeles"].items():
         print(f"{name:25s} MAE {m['mae_mw']:7.1f} MW ({m['mae_pct']:.2f} %)  RMSE {m['rmse_mw']:7.1f}  "
-              f"biais {m['biais_mw']:+7.1f}  sous-estimée {100 * m['part_sous_estimee']:.0f} % des heures")
+              f"biais {m['biais_mw']:+7.1f}  sous-estimée {100 * m['part_sous_estimee']:.0f} % des heures"
+              + (f"  coût {m['cout_ecarts_meur']:.0f} M€" if "cout_ecarts_meur" in m else ""))
 
 
 if __name__ == "__main__":

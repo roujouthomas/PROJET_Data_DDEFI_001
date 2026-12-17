@@ -4,7 +4,11 @@
     2024,
     2024
   ],
-  "ratio_cout_sous_sur": null,
+  "ratio_cout_sous_sur": 1.51,
+  "cout_mwh_eur": {
+    "sous_estime": 21.5,
+    "surestime": 14.3
+  },
   "modeles": {
     "naive": {
       "n_heures": 8781,
@@ -13,7 +17,8 @@
       "rmse_mw": 4857.5,
       "biais_mw": -162.5,
       "part_sous_estimee": 0.4922,
-      "cout_asymetrique": null
+      "cout_asymetrique": 4116.1,
+      "cout_ecarts_meur": 515.5
     },
     "baseline": {
       "n_heures": 8781,
@@ -22,7 +27,8 @@
       "rmse_mw": 3262.7,
       "biais_mw": 860.4,
       "part_sous_estimee": 0.3818,
-      "cout_asymetrique": null
+      "cout_asymetrique": 2777.5,
+      "cout_ecarts_meur": 348.1
     },
     "reference_rte_j1": {
       "n_heures": 8781,
@@ -31,7 +37,8 @@
       "rmse_mw": 1765.8,
       "biais_mw": -1146.2,
       "part_sous_estimee": 0.8155,
-      "cout_asymetrique": null
+      "cout_asymetrique": 2084.8,
+      "cout_ecarts_meur": 260.7
     },
     "reference_rte_j1_corrigee": {
       "n_heures": 8781,
@@ -40,7 +47,8 @@
       "rmse_mw": 1343.4,
       "biais_mw": -15.3,
       "part_sous_estimee": 0.4976,
-      "cout_asymetrique": null,
+      "cout_asymetrique": 1308.3,
+      "cout_ecarts_meur": 163.9,
       "correction_mw": 1130.8
     }
   }
