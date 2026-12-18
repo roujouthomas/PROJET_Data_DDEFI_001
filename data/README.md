@@ -15,3 +15,8 @@
   - sources : RTE, Portail Services, « Marché > Énergie d'équilibrage > Prix », fichiers mensuels 2024 au pas de 30 minutes (téléchargement libre) ; Ember, « European wholesale electricity price data », prix day-ahead horaires de la France (données ENTSO-E, CC BY 4.0) ;
   - `data/raw/prix_ecarts_2024.csv` : une ligne par heure de 2024 (8 784 heures, UTC), prix spot et prix moyens pondérés des ajustements à la hausse et à la baisse, en €/MWh ;
   - empreinte dans `data/sha256_prix.txt`. Ces prix ne servent qu'à fixer `cout_mwh_eur` dans `config.yaml` : `make reproduce` n'en a pas besoin.
+- **Température prévue la veille** (`make meteo`, module `src/energie/meteo.py`), absente du dépôt :
+  - source : Open-Meteo, API « Previous Runs » (CC BY 4.0), mêmes 13 villes et mêmes poids que la température observée ;
+  - `data/raw/meteo_prevue_villes.csv` : `temperature_2m_previous_day1`, la valeur prévue la veille pour chaque heure de 2024 et 2025, rien avant le 19 janvier 2024 à 12 h UTC ;
+  - `data/raw/meteo_analyse_2023_villes.csv` : l'analyse du même modèle sur 2023, qui sert seulement à mesurer son décalage avec ERA5 (0,64 °C en moyenne) ;
+  - 2025 est téléchargé pour l'évaluation finale sur le test, qui ne se fait qu'avec `make compare`.

@@ -51,3 +51,18 @@ def test_derivees_causales_et_degres_jours():
     # Degrés-jours : 15 °C de chauffage à 0 °C, 5 °C de climatisation à 25 °C.
     assert d["degres_chauffage"].iloc[0] == 15.0 and d["degres_clim"].iloc[0] == 0.0
     assert d["degres_chauffage"].iloc[-1] == 0.0 and d["degres_clim"].iloc[-1] == 5.0
+
+
+def test_ajouter_meteo_croise_le_chauffage_avec_l_heure():
+    from energie.meteo import HEURES, METEO, ajouter_meteo
+    idx = pd.date_range("2024-01-08 06:00", periods=3, freq="h", tz="UTC")  # 7 h, 8 h, 9 h à Paris
+    fold = pd.DataFrame({"date_heure": idx, "heure_type_jour": ["07_semaine", "08_semaine", "09_semaine"]})
+    meteo = pd.DataFrame({"temperature": [5.0, 10.0, 20.0], "temperature_lissee": 0.0,
+                          "degres_chauffage": [10.0, 5.0, 0.0], "degres_clim": 0.0}, index=idx)
+    out = ajouter_meteo(fold, meteo)
+    assert list(out["temperature"]) == [5.0, 10.0, 20.0]  # jointure à la bonne heure
+    assert out.loc[0, "h07"] == 10.0 and out.loc[0, "h08"] == 0.0
+    assert out.loc[1, "h08"] == 5.0
+    # la somme des colonnes horaires redonne les degrés de chauffage : une seule heure active par ligne
+    assert np.allclose(out[HEURES].sum(axis=1), out["degres_chauffage"])
+    assert set(METEO) <= set(out.columns)

@@ -102,6 +102,20 @@ Une décision sans alternative n'est pas une décision, c'est un constat.
 - Preuve : `make sans2020` (module `src/energie/sans_2020.py`) refait les trois entraînements et les intervalles, sur la validation seulement ; le test n'est pas lu.
 - Alternative rejetée : retirer 2020 « parce que c'est une année anormale ». Rejetée : la mesure dit le contraire.
 
+## 2026-12-18 · Température dans l'OLS : apprise sur l'observée, évaluée avec la prévue la veille
+
+- Décision : l'OLS reçoit la température France pondérée (13 villes, entrée du 2026-12-04), sa version lissée, les degrés de chauffage et de climatisation, et les degrés de chauffage croisés avec l'heure. Il apprend sur la météo observée (ERA5, 2012-2023) et il est évalué sur la validation 2024 avec la **température prévue la veille** (Open-Meteo, API Previous Runs, `temperature_2m_previous_day1`), comme demandé par le professeur le 18/12. `make meteo` (module `src/energie/meteo.py`) refait tout ; résultats dans `docs/resultats/meteo.json`.
+- Couverture : pas de prévision archivée avant le 19 janvier 2024 à 12 h UTC. Tous les modèles sont donc comparés sur les mêmes 8 336 heures sur 8 781.
+- Piège trouvé et corrigé : la source des prévisions est en moyenne **0,64 °C plus chaude** que la réanalyse ERA5 (jusqu'à plus de 1 °C les soirs d'été). Sans correction, l'OLS lisait ce décalage comme un temps plus doux et paraissait meilleur avec la météo prévue qu'avec l'observée (1 554 contre 1 808 MW), ce qui est impossible. On mesure le décalage par mois et par heure sur **2023**, une année d'entraînement (analyse du même modèle de prévision moins ERA5), et on le retire des prévisions 2024. Aucune information de la validation n'est utilisée.
+- Résultat (validation 2024, 8 336 heures communes) :
+  - OLS sans météo : MAE 2 277 MW, coût des écarts 310 M€ ;
+  - **OLS avec la température prévue la veille : MAE 1 814 MW, 229 M€**, soit −463 MW (IC 95 % [−638 ; −308]) et environ −80 M€ ;
+  - OLS avec la température observée : 1 808 MW ; l'écart avec la prévue (+6 MW, IC [−21 ; +32]) n'est pas établi : l'erreur de la prévision météo (environ 0,75 °C en valeur absolue) pèse peu à côté du biais de l'OLS ;
+  - prévision J-1 de RTE : 1 392 MW et 241 M€ brute, 1 010 MW et 150 M€ corrigée. **RTE reste devant en MAE** (l'OLS fait +422 MW, IC [+295 ; +551]). En euros, l'OLS avec météo coûte un peu moins que la prévision brute de RTE (229 contre 241 M€), parce que RTE sous-estime, ce qui coûte plus cher par MWh, mais il reste loin de la prévision corrigée (150 M€).
+- Ce qui reste : l'OLS avec météo surestime 2024 de **+1 393 MW** en moyenne. C'est maintenant le premier levier (piste 3 du professeur : tendance ou poids plus fort aux années récentes, pour la baisse de consommation depuis 2022).
+- Limites : (1) le lissage de la température prévue est calculé sur la série prévue ; en production, le passé observé serait connu et le lissage un peu meilleur. (2) `previous_day1` a une échéance d'environ 24 à 48 h, un peu plus longue que nos 12 à 36 h : c'est prudent. (3) Le décalage de source est mesuré sur une seule année (2023).
+- Alternative rejetée : évaluer seulement avec la météo observée. Rejetée : la température du lendemain n'est pas connue à la décision, le score serait optimiste par construction.
+
 ## À écrire avant `make compare` (jalon 2)
 
 - **Règle du champion** : [quel modèle gagne, sur quelle métrique, avec quel intervalle, et ce qu'on fait en cas d'égalité]. Tant que ce titre n'est pas écrit ici, `make compare` refuse de tourner.
