@@ -30,6 +30,16 @@
       "cout_asymetrique": 2777.5,
       "cout_ecarts_meur": 348.1
     },
+    "ols_meteo": {
+      "n_heures": 8336,
+      "mae_mw": 1814.0,
+      "mae_pct": 3.69,
+      "rmse_mw": 2323.6,
+      "biais_mw": 1393.1,
+      "part_sous_estimee": 0.2238,
+      "cout_asymetrique": 1921.4,
+      "cout_ecarts_meur": 228.9
+    },
     "reference_rte_j1": {
       "n_heures": 8781,
       "mae_mw": 1428.3,
@@ -50,6 +60,93 @@
       "cout_asymetrique": 1308.3,
       "cout_ecarts_meur": 163.9,
       "correction_mw": 1130.8
+    }
+  },
+  "meteo": {
+    "heures_avec_prevision": 8336,
+    "heures_pli": 8781,
+    "premiere_heure_prevue": "2024-01-19 12:00:00+00:00",
+    "modeles": {
+      "ols_meteo_observee": {
+        "n_heures": 8336,
+        "mae_mw": 1808.4,
+        "mae_pct": 3.68,
+        "rmse_mw": 2344.8,
+        "biais_mw": 1344.4,
+        "part_sous_estimee": 0.2405,
+        "cout_asymetrique": 1926.7,
+        "cout_ecarts_meur": 229.5
+      },
+      "baseline": {
+        "n_heures": 8336,
+        "mae_mw": 2276.7,
+        "mae_pct": 4.63,
+        "rmse_mw": 3076.5,
+        "biais_mw": 976.8,
+        "part_sous_estimee": 0.3731,
+        "cout_asymetrique": 2608.2,
+        "cout_ecarts_meur": 310.4
+      },
+      "ols_meteo": {
+        "n_heures": 8336,
+        "mae_mw": 1814.0,
+        "mae_pct": 3.69,
+        "rmse_mw": 2323.6,
+        "biais_mw": 1393.1,
+        "part_sous_estimee": 0.2238,
+        "cout_asymetrique": 1921.4,
+        "cout_ecarts_meur": 228.9
+      },
+      "reference_rte_j1": {
+        "n_heures": 8336,
+        "mae_mw": 1392.0,
+        "mae_pct": 2.83,
+        "rmse_mw": 1716.7,
+        "biais_mw": -1120.2,
+        "part_sous_estimee": 0.8157,
+        "cout_asymetrique": 2032.6,
+        "cout_ecarts_meur": 241.3
+      },
+      "reference_rte_j1_corrigee": {
+        "n_heures": 8336,
+        "mae_mw": 1010.3,
+        "mae_pct": 2.05,
+        "rmse_mw": 1301.0,
+        "biais_mw": 10.7,
+        "part_sous_estimee": 0.4903,
+        "cout_asymetrique": 1265.2,
+        "cout_ecarts_meur": 150.4
+      }
+    },
+    "ecarts_mae_ic95": {
+      "ols_meteo_moins_ols_meteo_observee": {
+        "mw": 5.6,
+        "ic95": [
+          -20.6,
+          32.0
+        ]
+      },
+      "ols_meteo_moins_baseline": {
+        "mw": -462.7,
+        "ic95": [
+          -638.2,
+          -308.4
+        ]
+      },
+      "ols_meteo_moins_reference_rte_j1": {
+        "mw": 422.0,
+        "ic95": [
+          294.8,
+          551.2
+        ]
+      },
+      "ols_meteo_moins_reference_rte_j1_corrigee": {
+        "mw": 803.7,
+        "ic95": [
+          693.5,
+          920.6
+        ]
+      }
     }
   }
 }

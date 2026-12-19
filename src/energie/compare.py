@@ -14,6 +14,7 @@ from pathlib import Path
 from energie.config import ROOT, load_config
 from energie.evaluate import metrics, print_table, references
 from energie.features import split_xy
+from energie.meteo import predire_meteo
 from energie.model import heavy, load_model, save_model
 from energie.split import load_fold
 
@@ -28,6 +29,8 @@ def main(cfg: dict, out: Path) -> dict:
     out_d = {"pli": "test", "annees": cfg["split"]["test"], "modeles": {}}
     for name in ("naive", "baseline"):
         out_d["modeles"][name] = metrics(y, load_model(name).predict(X), ratio)
+    # L'OLS avec météo, avec la température prévue la veille (2025 entier est couvert).
+    out_d["modeles"]["ols_meteo"] = metrics(y, predire_meteo(load_model("ols_meteo"), df, cfg, "prevue"), ratio)
     try:
         hv = load_model("heavy")
     except FileNotFoundError:

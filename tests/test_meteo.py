@@ -66,3 +66,25 @@ def test_ajouter_meteo_croise_le_chauffage_avec_l_heure():
     # la somme des colonnes horaires redonne les degrés de chauffage : une seule heure active par ligne
     assert np.allclose(out[HEURES].sum(axis=1), out["degres_chauffage"])
     assert set(METEO) <= set(out.columns)
+
+
+def test_fichier_meteo_versionne_conforme():
+    """data/meteo_france.csv est versionné : make reproduce ne dépend pas d'Open-Meteo."""
+    from chargement_meteo import empreinte
+    from energie.meteo import EMPREINTE, FICHIER, lire_meteo
+    assert empreinte(FICHIER) == EMPREINTE.read_text().split()[0]
+    m = lire_meteo()
+    assert m["observee"].notna().all()  # ERA5 : aucune heure manquante de 2012 à 2025
+    prevue = m["prevue"].dropna()
+    assert prevue.index.min() == pd.Timestamp("2024-01-19 12:00", tz="UTC")  # pas d'archive avant
+    assert prevue.index.max() == pd.Timestamp("2025-12-31 23:00", tz="UTC")
+
+
+def test_predire_meteo_nan_sans_prevision(cfg):
+    """Sans prévision météo, pas de prévision de consommation (plutôt qu'une température inventée)."""
+    from energie.meteo import ols_meteo, predire_meteo
+    from energie.split import load_fold
+    val = load_fold("validation")
+    pred = predire_meteo(ols_meteo(cfg), val, cfg, "prevue")
+    janvier = (val["date_heure"] < pd.Timestamp("2024-01-19 12:00", tz="UTC")).to_numpy()
+    assert np.isnan(pred[janvier]).all() and not np.isnan(pred[~janvier]).any()

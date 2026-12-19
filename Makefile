@@ -10,7 +10,7 @@ data:            ## télécharge éCO₂mix (RTE), agrège par heure, vérifie l
 split:           ## la coupe figée par années : 2012-2023, 2024, 2025
 	$(PY) -m energie.split --config config.yaml
 
-train:           ## le modèle naïf (J-7) et l'OLS
+train:           ## le modèle naïf (J-7), l'OLS et l'OLS avec météo (data/meteo_france.csv, versionné)
 	$(PY) -m energie.model --config config.yaml
 
 couts:           ## le coût d'un MWh d'écart en 2024 (prix RTE + spot), à reporter dans config.yaml
@@ -22,8 +22,8 @@ metrics:         ## les métriques sur la validation : metrics.json
 sans2020:        ## l'OLS avec et sans 2020, sur la validation (DECISIONS.md, 2026-12-17)
 	$(PY) -m energie.sans_2020 --config config.yaml
 
-meteo:           ## l'OLS avec la température, observée puis prévue la veille (DECISIONS.md, 2026-12-18)
-	$(PY) -m energie.meteo --config config.yaml
+meteo:           ## reconstruit data/meteo_france.csv depuis Open-Meteo (réseau, ~10 min), vérifie l'empreinte
+	$(PY) -m energie.meteo --check
 
 compare:         ## jalon 2 : les trois modèles sur le test, une seule fois : compare.json
 	$(PY) -m energie.compare --config config.yaml --out compare.json

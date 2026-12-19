@@ -4,27 +4,31 @@ Pourquoi deux météos. À la décision (la veille à midi), on ne connaît pas 
 lendemain, seulement sa prévision. Entraîner et évaluer sur la météo observée (réanalyse ERA5)
 donne un score trop optimiste : l'erreur de la prévision météo s'ajoute en production.
 On apprend donc sur l'observée (2012-2023, aucune prévision archivée aussi ancienne) et on
-évalue sur la validation 2024 avec les deux, pour chiffrer ce que coûte l'erreur de prévision.
+évalue avec la prévue la veille (validation 2024 ; test 2025 à make compare).
 
-Sources (Open-Meteo, sans clé, CC BY 4.0 ; mêmes 13 villes et mêmes poids que src/chargement_meteo.py) :
-  - observée : API « Historical Weather » (réanalyse ERA5), data/raw/meteo_villes.csv ;
-  - prévue la veille : API « Previous Runs », variable temperature_2m_previous_day1, c'est-à-dire
-    la valeur prévue par le modèle de la veille pour la même heure (échéance d'environ 24 à 48 h,
-    proche de nos 12 à 36 h), data/raw/meteo_prevue_villes.csv. Rien avant le 19 janvier 2024 midi
-    (UTC) : ces heures sont exclues de la comparaison, pour tous les modèles.
+Le fichier versionné data/meteo_france.csv (une ligne par heure UTC) contient trois températures
+France, pondérées sur les 13 villes de src/chargement_meteo.py :
+  - observee     : réanalyse ERA5 (Open-Meteo, API Historical Weather), 2012-2025 ;
+  - prevue_brute : la valeur prévue la veille pour la même heure (Open-Meteo, API Previous Runs,
+                   temperature_2m_previous_day1, échéance d'environ 24 à 48 h), 2024-2025, rien
+                   avant le 19 janvier 2024 à 12 h UTC ;
+  - prevue       : prevue_brute moins le décalage moyen entre les deux sources, par mois et heure de
+                   Paris, mesuré sur 2023 (une année d'entraînement) : la source des prévisions est
+                   en moyenne 0,64 °C plus chaude qu'ERA5, ce que l'OLS lirait comme un temps plus doux.
+Il est versionné (quelques Mo) pour que make reproduce ne dépende pas d'Open-Meteo et donne
+toujours les mêmes chiffres : ERA5 est révisée après coup. `make meteo` le reconstruit depuis les
+API et compare son empreinte à data/sha256_meteo.txt.
 
-Variables ajoutées à l'OLS (src/chargement_meteo.py, ajouter_derivees) : la température pondérée,
-sa version lissée (inertie des bâtiments), les degrés de chauffage (sous 15 °C) et de climatisation
-(au-dessus de 20 °C). Les degrés de chauffage sont croisés avec l'heure : un degré de moins pèse
-plus à 19 h qu'à 4 h du matin.
+Variables ajoutées à l'OLS : la température, sa version lissée (inertie des bâtiments), les degrés
+de chauffage (sous 15 °C) et de climatisation (au-dessus de 20 °C), et les degrés de chauffage
+croisés avec l'heure : un degré de moins pèse plus à 19 h qu'à 4 h du matin.
 
-Le pli de test n'est jamais lu ici. Décision et chiffres : DECISIONS.md, 2026-12-18.
+Décision et chiffres : DECISIONS.md, 2026-12-18 ; les chiffres sont dans metrics.json (bloc "meteo").
 """
 
 from __future__ import annotations
 
 import argparse
-import json
 import time
 
 import numpy as np
@@ -36,20 +40,22 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 import chargement_meteo as cm
-from energie.config import ROOT, load_config
-from energie.data import REFERENCE
-from energie.evaluate import metrics, rte_bias_previous_year
-from energie.features import CATEGORICAL, feature_columns, lag_columns, split_xy
-from energie.sans_2020 import ic_ecart_mae
+from energie.config import ROOT
+from energie.features import CATEGORICAL, feature_columns, lag_columns
 from energie.split import load_fold
 
+FICHIER = ROOT / "data" / "meteo_france.csv"
+EMPREINTE = ROOT / "data" / "sha256_meteo.txt"
 RAW_OBSERVEE = ROOT / "data" / "raw" / "meteo_villes.csv"
 RAW_PREVUE = ROOT / "data" / "raw" / "meteo_prevue_villes.csv"
 RAW_ANALYSE = ROOT / "data" / "raw" / "meteo_analyse_2023_villes.csv"
 URL_PREVUE = "https://previous-runs-api.open-meteo.com/v1/forecast"
+SOURCES = ("observee", "prevue", "prevue_brute")
 METEO = ["temperature", "temperature_lissee", "degres_chauffage", "degres_clim"]
 HEURES = [f"h{h:02d}" for h in range(24)]
 
+
+# --- Construire le fichier (make meteo, réseau) -------------------------------------------------
 
 def _previous_runs(dest, variable: str, annees: tuple[str, ...]) -> None:
     """Une variable de l'API Previous Runs, ville par ville, au format long de chargement_meteo.lire()."""
@@ -78,39 +84,48 @@ def _previous_runs(dest, variable: str, annees: tuple[str, ...]) -> None:
     pd.concat(morceaux).to_csv(dest, index=False)
 
 
-def telecharger_prevue() -> None:
-    """La prévision de la veille (2024-2025), et l'analyse du même modèle sur 2023 pour mesurer son décalage."""
-    _previous_runs(RAW_PREVUE, "temperature_2m_previous_day1", ("2024", "2025"))
-    _previous_runs(RAW_ANALYSE, "temperature_2m", ("2023",))
-
-
 def _cle(index: pd.DatetimeIndex) -> pd.MultiIndex:
     local = index.tz_convert("Europe/Paris")
     return pd.MultiIndex.from_arrays([local.month, local.hour], names=["mois", "heure"])
 
 
-def decalage_sources() -> pd.Series:
-    """Le décalage moyen (modèle de prévision moins ERA5), par mois et heure de Paris, mesuré sur 2023.
-
-    Les deux sources n'ont pas le même niveau : la prévision est en moyenne plus chaude que la
-    réanalyse ERA5 (grille plus fine, îlots de chaleur urbains). L'OLS a appris sur ERA5 : sans
-    correction, il lirait ce décalage comme un temps plus doux. On le mesure sur 2023, une année
-    d'entraînement : aucune information de la validation n'est utilisée.
-    """
-    era5 = cm.moyenne_ponderee(cm.lire(RAW_OBSERVEE))["temperature_2m"]
-    analyse = cm.moyenne_ponderee(cm.lire(RAW_ANALYSE))["temperature_2m"]
-    e = (analyse - era5.reindex(analyse.index)).dropna()
-    return e.groupby(_cle(e.index)).mean()
+def _ponderee(path) -> pd.Series:
+    return cm.moyenne_ponderee(cm.lire(path))["temperature_2m"]
 
 
-def table_meteo(path, decalage: pd.Series | None = None) -> pd.DataFrame:
-    """Une ligne par heure UTC : température pondérée (moins le décalage de source, s'il est donné) et ses dérivées."""
-    t = cm.moyenne_ponderee(cm.lire(path))["temperature_2m"]
-    if decalage is not None:
-        t = t - decalage.reindex(_cle(t.index)).to_numpy()
-    d = cm.ajouter_derivees(t.dropna()).reindex(t.index)
-    d.index = d.index.tz_convert("UTC")
-    return d
+def construire(dest=FICHIER) -> pd.DataFrame:
+    """Télécharge les trois sources ville par ville et écrit les températures France horaires."""
+    cm.telecharger(RAW_OBSERVEE)
+    _previous_runs(RAW_PREVUE, "temperature_2m_previous_day1", ("2024", "2025"))
+    _previous_runs(RAW_ANALYSE, "temperature_2m", ("2023",))
+    observee, brute, analyse = _ponderee(RAW_OBSERVEE), _ponderee(RAW_PREVUE), _ponderee(RAW_ANALYSE)
+    e = (analyse - observee.reindex(analyse.index)).dropna()
+    decalage = e.groupby(_cle(e.index)).mean()
+    prevue = brute - decalage.reindex(_cle(brute.index)).to_numpy()
+    df = pd.DataFrame({"observee": observee, "prevue": prevue, "prevue_brute": brute}).round(2)
+    df.index = df.index.tz_convert("UTC").strftime("%Y-%m-%dT%H:%M:%SZ")
+    df.index.name = "date_heure_utc"
+    df.to_csv(dest)
+    print(f"Décalage prévue - observée mesuré sur 2023 : {decalage.mean():+.2f} °C en moyenne")
+    return df
+
+
+# --- Les variables et le modèle (hors ligne) ----------------------------------------------------
+
+def lire_meteo(path=FICHIER) -> pd.DataFrame:
+    if not path.exists():
+        raise FileNotFoundError(f"{path.name} manque : lancez make meteo")
+    df = pd.read_csv(path, index_col=0)
+    df.index = pd.to_datetime(df.index, utc=True)
+    return df
+
+
+def table_meteo(source: str, meteo: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Une ligne par heure UTC : la température d'une source et ses dérivées (causales)."""
+    if source not in SOURCES:
+        raise ValueError(f"source météo inconnue : {source}")
+    t = (lire_meteo() if meteo is None else meteo)[source].dropna()
+    return cm.ajouter_derivees(t)
 
 
 def ajouter_meteo(fold: pd.DataFrame, meteo: pd.DataFrame) -> pd.DataFrame:
@@ -126,6 +141,10 @@ def colonnes(cfg: dict) -> list[str]:
     return feature_columns(cfg) + METEO + HEURES
 
 
+def variables_meteo(df: pd.DataFrame, cfg: dict, source: str, meteo: pd.DataFrame | None = None) -> pd.DataFrame:
+    return ajouter_meteo(df, table_meteo(source, meteo))[colonnes(cfg)]
+
+
 def pipeline_meteo(cfg: dict) -> Pipeline:
     cols = feature_columns(cfg)
     prep = ColumnTransformer([
@@ -135,61 +154,59 @@ def pipeline_meteo(cfg: dict) -> Pipeline:
     return Pipeline([("prep", prep), ("model", LinearRegression())])
 
 
-def comparer(cfg: dict) -> dict:
-    decalage = decalage_sources()
-    observee = table_meteo(RAW_OBSERVEE)
-    prevue_brute, prevue = table_meteo(RAW_PREVUE), table_meteo(RAW_PREVUE, decalage)
-    train = ajouter_meteo(load_fold("train"), observee).dropna(subset=METEO)
-    val = load_fold("validation")
-    v_obs, v_prev = ajouter_meteo(val, observee), ajouter_meteo(val, prevue)
-    v_brute = ajouter_meteo(val, prevue_brute)
+def ols_meteo(cfg: dict) -> Pipeline:
+    """L'OLS avec température, appris sur la météo observée du pli d'entraînement."""
+    train = load_fold("train")
+    X = variables_meteo(train, cfg, "observee")
+    ok = X.notna().all(axis=1).to_numpy()
+    return pipeline_meteo(cfg).fit(X[ok], train["consommation"][ok])
 
-    ols_meteo = pipeline_meteo(cfg).fit(train[colonnes(cfg)], train["consommation"])
-    X0, y = split_xy(val, cfg)
-    from energie.model import load_model
-    preds = {
-        "ols_sans_meteo": load_model("baseline").predict(X0),
-        "ols_meteo_observee": ols_meteo.predict(v_obs[colonnes(cfg)].fillna(0)),
-        "ols_meteo_prevue_brute": ols_meteo.predict(v_brute[colonnes(cfg)].fillna(0)),
-        "ols_meteo_prevue": ols_meteo.predict(v_prev[colonnes(cfg)].fillna(0)),
-        "reference_rte_j1": val[REFERENCE].to_numpy(),
-        "reference_rte_j1_corrigee": val[REFERENCE].to_numpy() - rte_bias_previous_year(cfg, "validation"),
-    }
-    couvert = v_prev[METEO].notna().all(axis=1).to_numpy() & v_obs[METEO].notna().all(axis=1).to_numpy()
-    yv = y.to_numpy()
+
+def predire_meteo(model, df: pd.DataFrame, cfg: dict, source: str = "prevue") -> np.ndarray:
+    """Prévoit avec la météo d'une source ; NaN aux heures sans météo (ignorées par metrics())."""
+    X = variables_meteo(df, cfg, source)
+    ok = X.notna().all(axis=1).to_numpy()
+    pred = np.full(len(df), np.nan)
+    if ok.any():
+        pred[ok] = model.predict(X[ok])
+    return pred
+
+
+def bloc_meteo(df: pd.DataFrame, y, preds: dict, model, cfg: dict) -> dict:
+    """Tous les modèles sur les heures où la prévision météo existe, plus l'écart observée / prévue.
+
+    preds : les prévisions déjà calculées sur le pli (baseline, ols_meteo et références RTE).
+    """
+    from energie.evaluate import metrics
+    from energie.sans_2020 import ic_ecart_mae
+
+    y = np.asarray(y, dtype=float)
+    preds = {"ols_meteo_observee": predire_meteo(model, df, cfg, "observee"), **preds}
+    couvert = ~np.isnan(preds["ols_meteo"]) & ~np.isnan(preds["ols_meteo_observee"])
     ratio, cout = cfg.get("ratio_cout_sous_sur"), cfg.get("cout_mwh_eur")
-    res = {"decalage_sources_2023_degres": round(float(decalage.mean()), 2),
-           "heures_validation": int(len(val)), "heures_avec_prevision": int(couvert.sum()),
-           "premiere_heure_prevue": str(val["date_heure"][couvert].min()), "modeles": {}}
+    res = {"heures_avec_prevision": int(couvert.sum()), "heures_pli": int(len(df)),
+           "premiere_heure_prevue": str(df["date_heure"][couvert].min()), "modeles": {}}
     for nom, p in preds.items():
-        m = metrics(yv[couvert], np.asarray(p)[couvert], ratio, cout)
-        if nom == "ols_meteo_observee":
-            m["annee_complete_mae_mw"] = metrics(yv, p)["mae_mw"]
-        res["modeles"][nom] = m
-    jours = val["date_heure"].dt.tz_convert("Europe/Paris").dt.date.to_numpy()[couvert]
-    for a, b in (("ols_meteo_prevue", "ols_meteo_observee"), ("ols_meteo_prevue", "ols_sans_meteo"),
-                 ("ols_meteo_prevue", "reference_rte_j1")):
-        e, lo, hi = ic_ecart_mae(yv[couvert], np.asarray(preds[a])[couvert], np.asarray(preds[b])[couvert],
+        res["modeles"][nom] = metrics(y[couvert], np.asarray(p, dtype=float)[couvert], ratio, cout)
+    jours = df["date_heure"].dt.tz_convert("Europe/Paris").dt.date.to_numpy()[couvert]
+    res["ecarts_mae_ic95"] = {}
+    for b in ("ols_meteo_observee", "baseline", "reference_rte_j1", "reference_rte_j1_corrigee"):
+        e, lo, hi = ic_ecart_mae(y[couvert], preds["ols_meteo"][couvert], np.asarray(preds[b], dtype=float)[couvert],
                                  jours, cfg["seed"])
-        res[f"ecart_mae_{a}_vs_{b}"] = {"mw": round(e, 1), "ic95": [round(lo, 1), round(hi, 1)]}
+        res["ecarts_mae_ic95"][f"ols_meteo_moins_{b}"] = {"mw": round(e, 1), "ic95": [round(lo, 1), round(hi, 1)]}
     return res
 
 
 if __name__ == "__main__":
-    p = argparse.ArgumentParser(description="L'OLS avec la température, observée puis prévue la veille.")
-    p.add_argument("--config", default="config.yaml")
-    p.add_argument("--out", default=str(ROOT / "docs" / "resultats" / "meteo.json"))
+    p = argparse.ArgumentParser(description="Reconstruit data/meteo_france.csv depuis Open-Meteo (réseau).")
+    p.add_argument("--check", action="store_true", help="compare l'empreinte à data/sha256_meteo.txt")
     a = p.parse_args()
-    cm.telecharger(RAW_OBSERVEE)
-    telecharger_prevue()
-    res = comparer(load_config(a.config))
-    with open(a.out, "w", encoding="utf-8") as f:
-        json.dump(res, f, indent=2, ensure_ascii=False)
-        f.write("\n")
-    print(f"Validation 2024 : {res['heures_avec_prevision']} heures sur {res['heures_validation']} ont une prévision "
-          f"(à partir du {res['premiere_heure_prevue'][:10]}). Mêmes heures pour tous :")
-    for nom, m in res["modeles"].items():
-        print(f"  {nom:27s} MAE {m['mae_mw']:7.1f} MW  biais {m['biais_mw']:+7.1f}  coût {m['cout_ecarts_meur']:6.1f} M€")
-    for k, v in res.items():
-        if k.startswith("ecart_"):
-            print(f"  {k[10:]:55s} {v['mw']:+7.1f} MW [{v['ic95'][0]:+.1f} ; {v['ic95'][1]:+.1f}]")
+    construire()
+    h = cm.empreinte(FICHIER)
+    print(f"SHA-256 de {FICHIER.name} : {h}")
+    if a.check:
+        attendu = EMPREINTE.read_text().split()[0]
+        if h != attendu:
+            raise SystemExit(f"Empreinte différente de {EMPREINTE.name} : Open-Meteo a révisé ses données ? "
+                             "Si c'est voulu, mettez le fichier d'empreinte à jour et relancez make reproduce.")
+        print("Empreinte conforme.")

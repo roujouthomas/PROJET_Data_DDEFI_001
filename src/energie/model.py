@@ -3,7 +3,9 @@
   naïf      : la consommation de la même heure une semaine avant (168 h). Si le meilleur modèle
               ne le bat pas nettement, il y a un bug ou une fuite.
   meilleur  : une régression linéaire (OLS) sur le calendrier (heure × type de jour, mois) et les
-              consommations passées, dans un Pipeline appris sur l'entraînement seulement.
+              consommations passées, dans un Pipeline appris sur l'entraînement seulement ;
+              ols_meteo, la même avec la température (energie/meteo.py) : apprise sur la météo
+              observée, évaluée avec la météo prévue la veille.
   lourd     : un XGBoost, au rendu final. La fonction heavy() dit quoi faire et refuse de tourner tant qu'elle
               n'est pas écrite. Ne la copiez pas d'un assistant sans pouvoir l'expliquer ligne par ligne.
   référence : la prévision J-1 publiée par RTE (colonne prevision_j1). C'est le seuil d'utilité du
@@ -88,7 +90,7 @@ def load_model(name: str):
 
 
 if __name__ == "__main__":
-    p = argparse.ArgumentParser(description="Entraîne le modèle naïf et l'OLS.")
+    p = argparse.ArgumentParser(description="Entraîne le modèle naïf, l'OLS et l'OLS avec météo.")
     p.add_argument("--config", default="config.yaml")
     a = p.parse_args()
     cfg = load_config(a.config)
@@ -96,7 +98,9 @@ if __name__ == "__main__":
     # retiendrait « __main__.SameHourLastWeek » et ne se rechargerait plus depuis les autres scripts.
     import energie.model as mod
 
-    for name, fn in (("naive", mod.naive), ("baseline", mod.baseline)):
+    from energie.meteo import ols_meteo  # import tardif : energie.meteo importe ce module via evaluate
+
+    for name, fn in (("naive", mod.naive), ("baseline", mod.baseline), ("ols_meteo", ols_meteo)):
         m = fn(cfg)
         path = mod.save_model(m, name)
         print(f"{name:9s} entraîné, sauvé dans {path.relative_to(ROOT)}")

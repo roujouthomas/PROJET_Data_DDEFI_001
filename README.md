@@ -67,7 +67,8 @@ La partie C contrôle ses chiffres contre `metrics.json` (même OLS, même valid
 | Niveau | Modèle | Où | Quand |
 |---|---|---|---|
 | naïf | la consommation de la même heure une semaine avant | `energie.model.naive` | fait |
-| meilleur | régression linéaire (OLS) : heure × type de jour, mois, consommations à J-2 et J-7 | `energie.model.baseline` | fait, à enrichir (température) |
+| meilleur | régression linéaire (OLS) : heure × type de jour, mois, consommations à J-2 et J-7 | `energie.model.baseline` | fait |
+| meilleur + météo | la même OLS avec la température France : apprise sur l'observée, évaluée avec la prévue la veille | `energie.meteo.ols_meteo` | fait |
 | lourd | XGBoost comparé honnêtement à l'OLS | `energie.model.heavy` | **à faire**, rendu final |
 | référence | la prévision J-1 publiée par RTE, brute et corrigée de son écart moyen de l'année précédente | colonne `prevision_j1` | le seuil d'utilité à battre |
 
@@ -77,11 +78,14 @@ Sur la validation (2024, `metrics.json`) :
 |---|---|---|---|
 | Naïf (J-7) | 3 247 MW (6,5 %) | −163 MW | 49 % |
 | OLS, sans température | 2 388 MW (4,8 %) | +860 MW | 38 % |
+| OLS avec la température prévue la veille¹ | 1 814 MW (3,7 %) | +1 393 MW | 22 % |
 | Prévision J-1 de RTE, brute | 1 428 MW (2,9 %) | −1 146 MW | 82 % |
 | **Prévision J-1 de RTE, corrigée** | **1 039 MW (2,1 %)** | −15 MW | 50 % |
 
+¹ Sur les 8 336 heures qui ont une prévision météo archivée (à partir du 19 janvier 2024). Sur ces mêmes heures, l'OLS sans température fait 2 277 MW : la température retire 463 MW (IC 95 % [308 ; 638], bloc `meteo` de `metrics.json`).
+
 L'OLS bat nettement le naïf (le test `test_gain_over_naive_is_not_luck` le vérifie par bootstrap sur les jours),
-mais pas encore RTE. Il lui manque la température, premier moteur de la consommation (cahier des charges, section 5).
+mais pas encore RTE, même avec la température. Il surestime maintenant 2024 de 1 400 MW : la consommation baisse depuis 2022 et l'OLS ne le sait pas (DECISIONS.md, 2026-12-18).
 La prévision brute de RTE est environ 1 100 MW sous le réalisé depuis 2023, de façon systématique (cahier des charges, section 3) :
 la vraie barre est la prévision corrigée de cet écart, mesuré sur l'année précédente.
 
