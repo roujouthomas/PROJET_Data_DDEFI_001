@@ -47,7 +47,8 @@ Si ce n'est pas le cas, l'un des quatre a bougé : données, code, graine, envir
 | `batch/` | les scripts de traitement par lots : préparer, entraîner, prédire, évaluer |
 | `notebooks/` | `01_exploration.ipynb`, `chargement_donnees.ipynb`, `projetDataEnergyForecast_propre.ipynb` (voir « Le notebook complet ») |
 | `tests/` | contrat de schéma, coupe figée, absence de fuite, propriétés des modèles, robustesse, météo, notebooks |
-| `app/` | une interface minimale : on choisit un jour, on voit notre prévision, celle de RTE et le réalisé |
+| `app/interface/` | l'interface en quatre pages : données, liens, entraînement, TabPFN (`make interface`, voir « L'interface ») |
+| `app/app.py` | une interface minimale : on choisit un jour, on voit notre prévision, celle de RTE et le réalisé |
 | `config.yaml` | la graine, la période, la coupe par années, l'horizon, les retards, les colonnes interdites |
 | `metrics.json`, `compare.json` | ce que `make reproduce` et `make compare` produisent |
 
@@ -61,6 +62,24 @@ Si ce n'est pas le cas, l'un des quatre a bougé : données, code, graine, envir
 | C à G (modèles, météo, modèle lourd, synthèse) | `energie.data`, `energie.split`, `energie.features` : définitives 2012-2025, coupe figée de `config.yaml`, graine du projet | retards ≥ 36 h, ni production ni échanges ni prévision RTE en variables, test 2025 jamais lu |
 
 La partie C contrôle ses chiffres contre `metrics.json` (même OLS, même validation 2024). La météo vient de `data/meteo_france.csv` (13 villes pondérées par la population). Le gradient boosting du notebook est celui de scikit-learn (`HistGradientBoostingRegressor`), exploratoire : le XGBoost et TabPFN du dépôt sont dans `energie.boosting` et `energie.lourd`. Les parties D et E utilisent la météo réalisée (ERA5), donc leurs résultats sont optimistes. Les parties F.4 et F.5 utilisent la météo prévue la veille ; F.5 compare les quatre modèles avec et sans calendrier, avec et sans météo.
+
+## L'interface
+
+```bash
+make interface        # puis ouvrir http://localhost:8000
+```
+
+| Page | Ce qu'on y fait |
+|---|---|
+| Données | la consommation, la production par filière, les échanges et la météo de 2012 à 2024 ; la journée type |
+| Liens | les corrélations à trois échelles, le nuage de points de deux grandeurs au choix, la thermosensibilité, l'autocorrélation |
+| Entraînement | 4 modèles × 15 combinaisons de données : régression face au réalisé et face à RTE, meilleur et pire mois, contributions |
+| TabPFN | pourquoi ce modèle, comment il fonctionne, ce que nous en faisons, une prévision expliquée, ses limites |
+
+La page ne calcule aucun modèle : elle lit `app/interface/donnees/`, versionné. Pour refaire ces fichiers :
+`pip install omfiles aiohttp && make interface-meteo` (météo détaillée), `make split`, `make interface-modeles` (1 à 2 h sans GPU), puis `make interface-donnees`.
+2025, l'année du pli de test, n'y figure nulle part : `tests/test_interface.py` le vérifie, ainsi que l'accord avec `metrics.json`.
+Les productions, les échanges, le vent et le soleil servent à explorer ; aucun modèle ne les reçoit.
 
 ## Les modèles
 

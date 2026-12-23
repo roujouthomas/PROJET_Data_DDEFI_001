@@ -41,7 +41,19 @@ test:            ## les tests
 app:             ## l'interface minimale
 	streamlit run app/app.py
 
+interface:       ## l'interface complète en quatre pages, sur http://localhost:8000 (données déjà versionnées)
+	$(PY) -m http.server 8000 --directory app/interface
+
+interface-donnees: ## réécrit app/interface/donnees/ (après make split et interface-modeles)
+	$(PY) -m energie.interface_export --config config.yaml
+
+interface-meteo: ## vent, soleil, nuages, pluie, humidité (réseau ; demande omfiles et aiohttp, hors lock)
+	$(PY) -m energie.interface_meteo
+
+interface-modeles: ## les 60 entraînements de l'interface (1 à 2 h sans GPU) ; reprend où il s'est arrêté
+	$(PY) -m energie.interface_modeles --config config.yaml
+
 clean:
 	rm -rf data/processed models/*.pkl metrics.json compare.json predictions.csv
 
-.PHONY: reproduce data split train regler couts metrics sans2020 meteo compare predict test app clean
+.PHONY: reproduce data split train regler couts metrics sans2020 meteo compare predict test app interface interface-donnees interface-meteo interface-modeles clean
