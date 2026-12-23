@@ -146,6 +146,14 @@ Une décision sans alternative n'est pas une décision, c'est un constat.
 - Garde-fou : `make compare` refuse de tourner tant que la règle du champion ci-dessous est le texte à trous. Avant, la présence du titre suffisait, et seul `heavy()` non écrit gardait le test 2025 fermé.
 - Preuve : `src/energie/lourd.py`, `src/energie/boosting.py` ; `tests/test_lourd.py`, `tests/test_boosting.py`.
 
+## 2026-12-23 · Interface : une page statique qui lit des prévisions déjà calculées
+
+- Décision : l'interface complète est dans `app/interface/` (HTML, CSS et JavaScript, sans bibliothèque). Elle lit des fichiers JSON versionnés, écrits par `energie.interface_export`. Les 60 entraînements qu'elle compare (4 modèles × 15 combinaisons de données) sont faits d'avance par `energie.interface_modeles`, avec le protocole de la partie F.5 du notebook.
+- Alternative rejetée : tout faire dans Streamlit (`app/app.py`), avec les modèles relancés à la demande. Rejetée : TabPFN met plusieurs minutes par combinaison sans carte graphique, la page serait inutilisable. `app/app.py` reste pour voir un jour précis.
+- Contributions : valeurs de Shapley par permutations, la même méthode pour les 4 modèles, avec les 7 températures regroupées en un seul facteur. Les SHAP propres à XGBoost ne se compareraient pas à ceux de TabPFN.
+- 2025 n'entre ni dans l'exploration ni dans les prévisions : le test reste fermé.
+- Preuve : `tests/test_interface.py` (accord avec `metrics.json`, aucune date de 2025, contributions qui s'additionnent).
+
 ## À écrire avant `make compare` (jalon 2)
 
 - **Règle du champion** : [quel modèle gagne, sur quelle métrique, avec quel intervalle, et ce qu'on fait en cas d'égalité]. Tant que ce titre n'est pas écrit ici, `make compare` refuse de tourner.

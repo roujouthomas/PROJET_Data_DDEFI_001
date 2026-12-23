@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prévision électrique France</title>
+<meta name="claude:search" content="Interface en quatre pages sur la consommation électrique française : données météo et production 2012-2024, corrélations, comparaison de quatre modèles de prévision selon les données fournies, et explication du modèle final TabPFN. On choisit une grandeur, un modèle ou un mois et les graphiques suivent. Fond aluminium, noir et orange. Autres noms : tableau de bord énergie, dashboard RTE éCO₂mix, load forecasting.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="haut">
+  <strong>Prévision électrique</strong>
+  <nav aria-label="Pages">
+    <a href="#donnees">Données</a><a href="#liens">Liens</a><a href="#entrainement">Entraînement</a><a href="#tabpfn">TabPFN</a>
+  </nav>
+</header>
+<p id="etat" role="status">Chargement des données…</p>
+
+<main id="p-donnees" hidden>
+  <section class="tete">
+    <h1>Treize ans d'électricité en France</h1>
+    <div class="controles">
+      <label>Grandeur <select id="d-var"></select></label>
+      <label>Comparer avec <select id="d-var2"></select></label>
+      <label>Période <select id="d-periode"></select></label>
+    </div>
+    <div class="lecture" id="d-lecture"></div>
+  </section>
+  <div class="plein"><div id="d-serie" class="g" style="--h:340px"></div><div id="d-serie2" class="g" style="--h:220px"></div></div>
+  <section>
+    <h2>La journée type</h2>
+    <div class="controles">
+      <label>Grandeur <select id="p-var"></select></label>
+      <label>Années <select id="p-periode"></select></label>
+      <label>Séparer par <select id="p-par"><option value="type">type de jour</option><option value="saison">saison</option></select></label>
+    </div>
+    <div class="deux">
+      <figure><figcaption>Moyenne par heure de Paris</figcaption><div id="p-lignes" class="g" style="--h:320px"></div><div id="p-legende" class="legende"></div></figure>
+      <figure><figcaption>Heure et mois</figcaption><div id="p-carte" class="scroll"></div></figure>
+    </div>
+  </section>
+  <section class="sombre">
+    <h2>D'où vient l'électricité</h2>
+    <p>Puissance moyenne de chaque filière, année par année, en MW. L'échelle change d'une filière à l'autre.</p>
+    <div id="mix" class="petits"></div>
+  </section>
+  <section>
+    <h2>Les échanges avec les voisins</h2>
+    <div class="controles"><label>Année <select id="e-annee"></select></label></div>
+    <p>Échanges commerciaux moyens. À gauche la France exporte, à droite elle importe.</p>
+    <div id="echanges" class="barres"></div>
+  </section>
+  <section class="note"><p>Consommation, production et échanges : RTE, éCO₂mix, données définitives 2012-2024, en moyenne horaire (Licence Ouverte v2.0). Météo : ERA5 via Open-Meteo (CC BY 4.0), 13 villes pondérées par la population. Ces poids conviennent au chauffage, moins au vent, puisque les éoliennes ne sont pas dans les villes. L'année 2025 n'apparaît nulle part : elle est réservée au test final.</p></section>
+</main>
+
+<main id="p-liens" hidden>
+  <section class="tete">
+    <h1>Ce qui bouge ensemble</h1>
+    <div class="controles">
+      <label>Échelle <select id="l-echelle"><option value="heure">heure par heure</option><option value="jour">moyennes par jour</option><option value="ecart">écarts à la normale</option></select></label>
+      <label>Saison <select id="l-saison"><option value="annee">toute l'année</option><option value="hiver">hiver</option><option value="printemps">printemps</option><option value="ete">été</option><option value="automne">automne</option></select></label>
+    </div>
+    <p id="l-aide"></p>
+  </section>
+  <section class="serre">
+    <div class="deux large">
+      <figure><figcaption>Corrélations. Touchez une case pour voir le nuage.</figcaption><div id="l-matrice" class="scroll"></div></figure>
+      <figure>
+        <div class="controles"><label>Horizontal <select id="l-x"></select></label><label>Vertical <select id="l-y"></select></label><label>Jours <select id="l-jours"><option value="">tous</option><option value="0">semaine</option><option value="1">samedi</option><option value="2">dimanche et fériés</option></select></label></div>
+        <div id="l-nuage" class="g" style="--h:420px"></div><p id="l-lecture" class="petit"></p>
+      </figure>
+    </div>
+  </section>
+  <section>
+    <h2>Avec quoi la consommation varie-t-elle ?</h2>
+    <p>Le même coefficient, avant et après avoir retiré la moyenne de l'heure, du type de jour, du mois et de l'année. Un lien qui disparaît venait seulement du calendrier commun.</p>
+    <div id="l-rang" class="barres"></div>
+  </section>
+  <section class="sombre">
+    <h2 id="t-titre">Le froid commande</h2>
+    <div class="deux">
+      <figure><figcaption>Consommation moyenne selon la température</figcaption><div class="controles"><label>Année <select id="t-annee"></select></label></div><div id="t-degre" class="g" style="--h:320px"></div><p class="petit">En orange l'année choisie, en gris les autres.</p></figure>
+      <figure><figcaption>MW de plus par degré perdu sous 15 °C, selon l'heure</figcaption><div id="t-pente" class="g" style="--h:320px"></div><div id="t-legende" class="legende"></div><p class="petit">Jours de semaine. Le chiffre du titre porte sur tous les jours et toutes les heures ensemble. Une pente n'est pas que du chauffage : l'éclairage des mois froids y entre aussi.</p></figure>
+    </div>
+  </section>
+  <section>
+    <h2>La mémoire de la consommation</h2>
+    <p>Corrélation entre la consommation et sa propre valeur passée. La veille à midi, tout ce qui a moins de 36 heures est encore inconnu pour la dernière heure à prévoir : les modèles utilisent donc 48 h et 168 h.</p>
+    <div id="m-memoire" class="g" style="--h:300px"></div>
+  </section>
+  <section class="note"><p>Une corrélation ne dit pas qui cause quoi. La production suit la consommation à chaque instant, donc elle lui ressemble beaucoup, mais elle est publiée en même temps : la donner aux modèles serait une fuite d'information. Aucun modèle ne la reçoit.</p></section>
+</main>
+
+<main id="p-entrainement" hidden>
+  <section class="tete">
+    <h1 id="e-titre">Entraînement</h1>
+    <div class="controles">
+      <fieldset id="e-modeles"><legend>Modèle</legend></fieldset>
+      <fieldset id="e-groupes"><legend>Données fournies</legend></fieldset>
+    </div>
+    <div class="controles">
+      <label>Mois de 2024 <select id="e-mois"></select></label>
+      <button id="e-meilleur" type="button">Meilleur mois</button><button id="e-pire" type="button">Pire mois</button>
+      <label>Prévision RTE <select id="e-rte"><option value="corrigee">corrigée de son écart 2023</option><option value="brute">brute</option></select></label>
+    </div>
+    <div class="chiffres" id="e-chiffres"></div>
+  </section>
+  <section class="serre">
+    <div class="deux">
+      <figure><figcaption>Face à la consommation réelle</figcaption><div id="e-reg1" class="g" style="--h:400px"></div><p class="petit" id="e-reg1t"></p></figure>
+      <figure><figcaption>Face à la prévision de RTE</figcaption><div id="e-reg2" class="g" style="--h:400px"></div><p class="petit" id="e-reg2t"></p></figure>
+    </div>
+  </section>
+  <section class="sombre">
+    <h2 id="e-courbe-t">Au fil des heures</h2>
+    <div id="e-courbe" class="g" style="--h:340px"></div><div id="e-legende" class="legende"></div>
+  </section>
+  <section>
+    <div class="deux">
+      <figure><figcaption>Erreur moyenne par mois, en MW. Touchez un mois pour filtrer la page.</figcaption><div id="e-parmois" class="g" style="--h:300px"></div><p class="petit">Janvier commence le 21 : avant, aucune prévision météo n'est archivée.</p></figure>
+      <figure><figcaption>Erreur moyenne par heure, en MW</figcaption><div id="e-parheure" class="g" style="--h:300px"></div></figure>
+    </div>
+  </section>
+  <section>
+    <h2>Ce qui pèse dans la prévision</h2>
+    <p>Valeurs de Shapley : de combien de MW chaque donnée éloigne la prévision d'une heure ordinaire de 2022-2023. Calculées de la même façon pour tous les modèles, sur 180 heures réparties dans l'année.</p>
+    <div class="deux">
+      <figure><figcaption>Effet moyen, en MW. Touchez une barre pour voir le détail.</figcaption><div id="e-shap" class="barres"></div></figure>
+      <figure><figcaption id="e-dep-t"></figcaption><div id="e-dep" class="g" style="--h:340px"></div><p class="petit" id="e-dep-l"></p></figure>
+    </div>
+  </section>
+  <section>
+    <h2>Les 60 entraînements</h2>
+    <p>Erreur moyenne (MAE) en MW sur l'année 2024. Plus la case est vive, plus le modèle est précis. Touchez une case pour l'ouvrir.</p>
+    <div class="scroll"><table id="e-grille"></table></div>
+  </section>
+  <section class="note"><p>Entraînement 2012-2023 avec la météo observée, mesure sur 2024 avec la météo prévue la veille. L'OLS reçoit ici la météo sans le croisement chauffage × heure de l'OLS du dépôt, d'où un petit écart avec le README. Les réglages du gradient boosting et du XGBoost sont rechoisis pour chaque combinaison, par validation croisée dans 2012-2023.</p></section>
+</main>
+
+<main id="p-tabpfn" hidden>
+  <section class="tete">
+    <h1>Pourquoi TabPFN</h1>
+    <p id="f-resume" class="chapo"></p>
+    <div id="f-barres" class="barres hautes"></div>
+    <p class="petit">Erreur moyenne en MW sur les mêmes heures de 2024, avec la météo prévue la veille. Plus court vaut mieux.</p>
+  </section>
+  <section class="sombre">
+    <h2>Comment il fonctionne</h2>
+    <p>Un modèle classique apprend des règles sur nos données. TabPFN a déjà appris, sur environ 130 millions de tableaux synthétiques, à lire un tableau. On lui montre des heures passées et leur consommation, puis une heure sans réponse. Il la complète en un seul passage, sans modifier ses poids.</p>
+    <div class="controles"><label>Heure à prévoir <select id="f-heure"></select></label><div class="pas" id="f-pas" role="group" aria-label="Étapes"></div></div>
+    <p id="f-etape" class="etape" aria-live="polite"></p>
+    <div class="scroll"><table id="f-table"></table></div>
+    <div id="f-sortie"></div>
+    <p class="petit">Le tableau montre les 6 heures du contexte les plus proches de l'heure choisie, repérées par une simple distance pour la lisibilité. TabPFN, lui, lit les 1 000.</p>
+  </section>
+  <section>
+    <h2>Ce que nous faisons avec</h2>
+    <ol class="etapes" id="f-nous"></ol>
+  </section>
+  <section>
+    <h2>Pourquoi ça marche ici</h2>
+    <div class="deux">
+      <figure><figcaption>Il suit le niveau récent. Écart moyen de chaque modèle avec le réalisé, en MW.</figcaption><div id="f-biais" class="barres"></div><p class="petit">La consommation a baissé depuis 2022. Appris sur 2012-2023, les autres modèles gardent en partie l'ancien niveau et surestiment 2024. TabPFN ne voit que 2022 et 2023.</p></figure>
+      <figure><figcaption>Il lui faut peu d'exemples. Erreur en MW selon le nombre d'heures montrées.</figcaption><div id="f-taille" class="g" style="--h:300px"></div><p class="petit" id="f-taille-t"></p></figure>
+    </div>
+  </section>
+  <section>
+    <h2>Expliquer une prévision</h2>
+    <p id="f-local-t"></p>
+    <div class="deux">
+      <figure><figcaption>De l'heure ordinaire à la prévision, en MW</figcaption><div id="f-cascade" class="barres"></div></figure>
+      <figure><figcaption>En moyenne sur l'année : effet de chaque donnée, en MW</figcaption><div id="f-shap" class="barres"></div><p class="petit" id="f-shap-t"></p></figure>
+    </div>
+  </section>
+  <section class="sombre">
+    <h2>Il dit aussi quand il doute</h2>
+    <div class="controles"><label>Semaine du <select id="f-semaine"></select></label></div>
+    <div id="f-bande" class="g" style="--h:320px"></div><div id="f-legende" class="legende"></div>
+    <p id="f-couverture"></p>
+  </section>
+  <section>
+    <h2>Ses limites</h2>
+    <ul class="limites" id="f-limites"></ul>
+  </section>
+  <section class="note"><p>Fonctionnement de TabPFN v2 : Hollmann et al., « Accurate predictions on small data with a tabular foundation model », <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11711098/">Nature, 2025</a>. Contributions calculées sur un seul des trois contextes, pour limiter le temps de calcul.</p></section>
+</main>
+<div id="bulle" hidden></div>
+<script src="graphiques.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
