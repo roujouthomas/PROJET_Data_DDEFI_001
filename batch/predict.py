@@ -16,6 +16,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from energie.boosting import predire  # noqa: E402
 from energie.config import load_config  # noqa: E402
 from energie.data import REFERENCE  # noqa: E402
 from energie.features import feature_columns  # noqa: E402
@@ -25,7 +26,7 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--in", dest="inp", required=True, help="CSV des heures à prévoir")
     p.add_argument("--out", default="predictions.csv")
-    p.add_argument("--model", default="baseline", choices=["naive", "baseline", "heavy"])
+    p.add_argument("--model", default="baseline", choices=["naive", "baseline", "xgboost", "heavy"])
     a = p.parse_args()
     cfg = load_config()
     df = pd.read_csv(a.inp)
@@ -33,7 +34,12 @@ if __name__ == "__main__":
     missing = [c for c in cols if c not in df.columns]
     if missing:
         raise SystemExit(f"colonnes manquantes dans {a.inp} : {missing}")
-    out = pd.DataFrame({"date_heure": df["date_heure"], "prevision_mw": load_model(a.model).predict(df[cols]).round(0)})
+    model = load_model(a.model)
+    if a.model in ("xgboost", "heavy"):  # il leur faut la météo prévue et le niveau récent : NaN aux heures sans prévision météo
+        pred = predire(model, df.assign(date_heure=pd.to_datetime(df["date_heure"], utc=True)), cfg)
+    else:
+        pred = model.predict(df[cols])
+    out = pd.DataFrame({"date_heure": df["date_heure"], "prevision_mw": pred.round(0)})
     if REFERENCE in df.columns:
         out["prevision_rte_j1_mw"] = df[REFERENCE]
     out.to_csv(a.out, index=False)

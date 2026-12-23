@@ -1,4 +1,4 @@
-"""Les trois modèles : naïf, meilleur, lourd. Plus la référence métier, qui n'est pas un modèle à nous.
+"""Les modèles : naïf, meilleur, XGBoost, lourd. Plus la référence métier, qui n'est pas un modèle à nous.
 
   naïf      : la consommation de la même heure une semaine avant (168 h). Si le meilleur modèle
               ne le bat pas nettement, il y a un bug ou une fuite.
@@ -6,8 +6,10 @@
               consommations passées, dans un Pipeline appris sur l'entraînement seulement ;
               ols_meteo, la même avec la température (energie/meteo.py) : apprise sur la météo
               observée, évaluée avec la météo prévue la veille.
-  lourd     : un XGBoost, au rendu final. La fonction heavy() dit quoi faire et refuse de tourner tant qu'elle
-              n'est pas écrite. Ne la copiez pas d'un assistant sans pouvoir l'expliquer ligne par ligne.
+  XGBoost   : des arbres sur les mêmes informations, plus le niveau récent de la consommation
+              (energie/boosting.py).
+  lourd     : TabPFN, un réseau de type Transformer déjà entraîné, avec les mêmes variables que le
+              XGBoost (energie/lourd.py). À l'oral, il faut pouvoir expliquer les deux ligne par ligne.
   référence : la prévision J-1 publiée par RTE (colonne prevision_j1). C'est le seuil d'utilité du
               cahier des charges : un modèle qui ne la bat pas ne sert pas le décideur.
 
@@ -58,19 +60,23 @@ def baseline(cfg: dict):
     return make_pipeline(LinearRegression(), cfg).fit(X, y)
 
 
-def heavy(cfg: dict):
-    """Le modèle lourd : jalon 2, à vous.
+def boosting(cfg: dict):
+    """Le XGBoost, entre l'OLS et le modèle lourd : energie/boosting.py (variables, poids, réglages)."""
+    from energie.boosting import xgboost_recent  # import tardif : ce module est importé via energie.meteo
 
-    Ce qu'on attend (cahier des charges, ligne 6) :
-      1. un XGBRegressor (déjà dans requirements.lock) dans le même make_pipeline(), random_state=cfg["seed"] ;
-      2. ses hyperparamètres choisis par validation croisée temporelle sur le pli d'entraînement
-         SEULEMENT (TimeSeriesSplit, jamais KFold mélangé) ;
-      3. la règle du champion écrite dans DECISIONS.md AVANT de lancer make compare ;
-      4. un intervalle de confiance sur l'écart de MAE avec l'OLS (bootstrap par blocs de jours).
-    Pièges : ne pas chercher les hyperparamètres sur la validation ; ne pas lire le test ;
-    ne pas ajouter de variable publiée en même temps que la consommation.
+    return xgboost_recent(cfg)
+
+
+def heavy(cfg: dict):
+    """Le modèle lourd : TabPFN, détaillé dans energie/lourd.py.
+
+    Comme le XGBoost, il reçoit la météo observée de l'entraînement ; on prévoit avec
+    energie.boosting.predire, qui prend la météo prévue la veille. Les deux sont comparés à l'OLS
+    et à RTE dans metrics.json (bloc « lourd »).
     """
-    raise NotImplementedError("Le modèle lourd est le travail du jalon 2 : lisez la docstring de heavy().")
+    from energie.lourd import tabpfn_lourd
+
+    return tabpfn_lourd(cfg)
 
 
 def save_model(model, name: str) -> Path:
@@ -90,7 +96,7 @@ def load_model(name: str):
 
 
 if __name__ == "__main__":
-    p = argparse.ArgumentParser(description="Entraîne le modèle naïf, l'OLS et l'OLS avec météo.")
+    p = argparse.ArgumentParser(description="Entraîne le modèle naïf, l'OLS, l'OLS avec météo, le XGBoost et TabPFN.")
     p.add_argument("--config", default="config.yaml")
     a = p.parse_args()
     cfg = load_config(a.config)
@@ -100,7 +106,8 @@ if __name__ == "__main__":
 
     from energie.meteo import ols_meteo  # import tardif : energie.meteo importe ce module via evaluate
 
-    for name, fn in (("naive", mod.naive), ("baseline", mod.baseline), ("ols_meteo", ols_meteo)):
+    for name, fn in (("naive", mod.naive), ("baseline", mod.baseline), ("ols_meteo", ols_meteo), ("xgboost", mod.boosting),
+                     ("heavy", mod.heavy)):
         m = fn(cfg)
         path = mod.save_model(m, name)
         print(f"{name:9s} entraîné, sauvé dans {path.relative_to(ROOT)}")

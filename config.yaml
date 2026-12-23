@@ -22,6 +22,22 @@ horizon_max_heures: 36
 # Les retards de consommation utilisés comme variables, en heures. Tous >= horizon_max_heures.
 lags_heures: [48, 168]
 
+# Le modèle lourd (TabPFN, src/energie/lourd.py). Il n'apprend rien : on choisit les heures passées à lui
+# montrer. annees_contexte vient de la validation croisée temporelle dans 2012-2023 (`make regler`).
+modele_lourd:
+  version: v2            # poids publics, sans compte ni clé
+  taille_contexte: 1000  # au-delà, trop lent sans carte graphique
+  annees_contexte: 2     # heures tirées dans les 2 dernières années de l'entraînement (2022-2023)
+  n_contextes: 3         # moyenne de 3 tirages
+
+# Le XGBoost (src/energie/boosting.py), entre l'OLS et le modèle lourd. Réglages choisis par validation croisée temporelle
+# avec arrêt précoce, dans l'entraînement 2012-2023 seulement : `make regler` refait la recherche.
+xgboost:
+  profondeur: 8
+  demi_vie_ans: 4     # le poids d'une heure est divisé par deux tous les 4 ans
+  n_arbres: 259       # moyenne des meilleures itérations (best_iteration) des 3 plis temporels ; d'une
+                      # version de xgboost à l'autre elle bouge un peu (267 avec requirements.lock), pas le reste
+
 # Coût d'un MWh d'écart en 2024 (année de validation), en €/MWh, calculé par `make couts`
 # (src/energie/couts.py) à partir des prix d'ajustement de RTE et du prix spot (Ember, ENTSO-E) :
 #   sous-estimé = prix ajustement hausse − spot ; surestimé = spot − prix ajustement baisse.

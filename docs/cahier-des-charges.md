@@ -33,7 +33,7 @@ Notre interlocuteur est **le responsable de la prévision de consommation**. C'e
 | **La métrique** | Pour le décideur : un coût asymétrique des écarts (sous-estimer coûte plus cher). Pour l'ingénieur : MAE en MW et en %, erreur moyenne signée. Seuil d'utilité : battre la prévision J-1 de RTE, brute et corrigée de son écart moyen. |
 | **Les données** | RTE éCO₂mix national définitif 2012-2025 (ODRE, Licence Ouverte v2.0), téléchargé par script avec empreinte SHA-256 ; température Open-Meteo (CC BY 4.0) ; calendrier des jours fériés calculé. |
 | **Les garde-fous** | Uniquement des informations connues la veille à midi (retards d'au moins 36 h) ; production, échanges et prévisions RTE jamais en variables ; évaluation avec la météo prévue la veille ; décision humaine ; aucune donnée personnelle ; position AI Act à argumenter. |
-| **Le plan** | Naïf : même heure une semaine avant. Meilleur (jalon 2, 29 janvier) : OLS sur le calendrier, la température et les consommations passées. Lourd (rendu final) : XGBoost, comparé à l'OLS avec intervalles de confiance. Coupe chronologique : 2012-2023, 2024, 2025. |
+| **Le plan** | Naïf : même heure une semaine avant. Meilleur (jalon 2, 29 janvier) : OLS sur le calendrier, la température et les consommations passées. Lourd (rendu final) : TabPFN, comparé à l'OLS et à un XGBoost avec intervalles de confiance. Coupe chronologique : 2012-2023, 2024, 2025. |
 
 Le détail de chaque ligne suit.
 
@@ -108,7 +108,7 @@ Conséquence pour nous : un modèle entraîné sur la consommation publiée évi
 - **Naïf** : la consommation de la même heure une semaine avant. MAE de 3 247 MW en 2024.
 - **Référence métier** : la prévision J-1 de RTE, brute et corrigée de son écart moyen de l'année précédente (section 3).
 - **Meilleur (jalon 2, 29 janvier)** : une régression linéaire (OLS) sur le calendrier (heure croisée avec le type de jour, mois), la température (en degrés de chauffage) et les consommations à J-2 et J-7. Sans température, elle fait déjà 2 388 MW en 2024 (`metrics.json`).
-- **Lourd (rendu final, février)** : un XGBoost sur les mêmes variables, hyperparamètres choisis par validation croisée temporelle sur l'entraînement seulement, comparé à l'OLS avec des intervalles de confiance. La règle de choix du modèle champion sera écrite dans `DECISIONS.md` avant de lire le test.
+- **Lourd (rendu final, février)** : TabPFN, un réseau de type Transformer déjà entraîné, sur les mêmes variables et le niveau récent de la consommation. Un XGBoost sert d'étape intermédiaire. Réglages choisis par validation croisée temporelle sur l'entraînement seulement, comparaison à l'OLS avec des intervalles de confiance. La règle de choix du modèle champion sera écrite dans `DECISIONS.md` avant de lire le test.
 - **Coupe des données** : entraînement 2012-2023, validation 2024, test 2025, fermé jusqu'au rendu final. 2020 (confinements) reste dans l'entraînement ; son effet sera mesuré au jalon 2 en réentraînant sans elle.
 - **Qui fait quoi** : Thomas Roujou, rôle Modèle ; Thomas Traineau, rôle Revue et IA ; Martin Goy, rôle Données. Les rôles tournent à chaque jalon.
 

@@ -40,6 +40,26 @@
       "cout_asymetrique": 1921.4,
       "cout_ecarts_meur": 228.9
     },
+    "xgboost": {
+      "n_heures": 8283,
+      "mae_mw": 1265.2,
+      "mae_pct": 2.58,
+      "rmse_mw": 1780.5,
+      "biais_mw": 837.5,
+      "part_sous_estimee": 0.282,
+      "cout_asymetrique": 1374.3,
+      "cout_ecarts_meur": 162.6
+    },
+    "heavy": {
+      "n_heures": 8283,
+      "mae_mw": 1113.6,
+      "mae_pct": 2.27,
+      "rmse_mw": 1548.5,
+      "biais_mw": 154.0,
+      "part_sous_estimee": 0.4892,
+      "cout_asymetrique": 1358.3,
+      "cout_ecarts_meur": 160.5
+    },
     "reference_rte_j1": {
       "n_heures": 8781,
       "mae_mw": 1428.3,
@@ -145,6 +165,137 @@
         "ic95": [
           693.5,
           920.6
+        ]
+      }
+    }
+  },
+  "lourd": {
+    "heures_communes": 8283,
+    "heures_pli": 8781,
+    "modeles": {
+      "baseline": {
+        "n_heures": 8283,
+        "mae_mw": 2266.6,
+        "mae_pct": 4.62,
+        "rmse_mw": 3064.3,
+        "biais_mw": 1003.6,
+        "part_sous_estimee": 0.3703,
+        "cout_asymetrique": 2588.7,
+        "cout_ecarts_meur": 306.1
+      },
+      "ols_meteo": {
+        "n_heures": 8283,
+        "mae_mw": 1807.4,
+        "mae_pct": 3.69,
+        "rmse_mw": 2310.3,
+        "biais_mw": 1385.1,
+        "part_sous_estimee": 0.2243,
+        "cout_asymetrique": 1915.1,
+        "cout_ecarts_meur": 226.7
+      },
+      "xgboost": {
+        "n_heures": 8283,
+        "mae_mw": 1265.2,
+        "mae_pct": 2.58,
+        "rmse_mw": 1780.5,
+        "biais_mw": 837.5,
+        "part_sous_estimee": 0.282,
+        "cout_asymetrique": 1374.3,
+        "cout_ecarts_meur": 162.6
+      },
+      "heavy": {
+        "n_heures": 8283,
+        "mae_mw": 1113.6,
+        "mae_pct": 2.27,
+        "rmse_mw": 1548.5,
+        "biais_mw": 154.0,
+        "part_sous_estimee": 0.4892,
+        "cout_asymetrique": 1358.3,
+        "cout_ecarts_meur": 160.5
+      },
+      "reference_rte_j1": {
+        "n_heures": 8283,
+        "mae_mw": 1382.5,
+        "mae_pct": 2.82,
+        "rmse_mw": 1703.1,
+        "biais_mw": -1108.9,
+        "part_sous_estimee": 0.8146,
+        "cout_asymetrique": 2017.8,
+        "cout_ecarts_meur": 238.0
+      },
+      "reference_rte_j1_corrigee": {
+        "n_heures": 8283,
+        "mae_mw": 1005.2,
+        "mae_pct": 2.05,
+        "rmse_mw": 1292.8,
+        "biais_mw": 22.0,
+        "part_sous_estimee": 0.4875,
+        "cout_asymetrique": 1255.9,
+        "cout_ecarts_meur": 148.4
+      }
+    },
+    "ecarts_mae_ic95": {
+      "xgboost_moins_baseline": {
+        "mw": -1001.4,
+        "ic95": [
+          -1175.7,
+          -839.8
+        ]
+      },
+      "xgboost_moins_ols_meteo": {
+        "mw": -542.2,
+        "ic95": [
+          -640.5,
+          -450.4
+        ]
+      },
+      "xgboost_moins_reference_rte_j1": {
+        "mw": -117.3,
+        "ic95": [
+          -237.0,
+          10.7
+        ]
+      },
+      "xgboost_moins_reference_rte_j1_corrigee": {
+        "mw": 260.0,
+        "ic95": [
+          161.1,
+          370.8
+        ]
+      },
+      "heavy_moins_baseline": {
+        "mw": -1153.0,
+        "ic95": [
+          -1337.9,
+          -979.9
+        ]
+      },
+      "heavy_moins_ols_meteo": {
+        "mw": -693.8,
+        "ic95": [
+          -811.9,
+          -585.8
+        ]
+      },
+      "heavy_moins_xgboost": {
+        "mw": -151.6,
+        "ic95": [
+          -224.2,
+          -79.8
+        ]
+      },
+      "heavy_moins_reference_rte_j1": {
+        "mw": -268.9,
+        "ic95": [
+          -373.2,
+          -159.5
+        ]
+      },
+      "heavy_moins_reference_rte_j1_corrigee": {
+        "mw": 108.5,
+        "ic95": [
+          22.2,
+          199.8
         ]
       }
     }
