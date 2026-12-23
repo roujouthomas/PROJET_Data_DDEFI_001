@@ -117,6 +117,34 @@ Une décision sans alternative n'est pas une décision, c'est un constat.
 - Limites : (1) le lissage de la température prévue est calculé sur la série prévue ; en production, le passé observé serait connu et le lissage un peu meilleur. (2) `previous_day1` a une échéance d'environ 24 à 48 h, un peu plus longue que nos 12 à 36 h : c'est prudent. (3) Le décalage de source est mesuré sur une seule année (2023).
 - Alternative rejetée : évaluer seulement avec la météo observée. Rejetée : la température du lendemain n'est pas connue à la décision, le score serait optimiste par construction.
 
+## 2026-12-23 · Modèle lourd : TabPFN ; le XGBoost devient l'étape intermédiaire
+
+- Décision : `heavy()` est **TabPFN** (version 2, poids publics), un réseau de type Transformer déjà entraîné sur des jeux de données synthétiques. Il reçoit en contexte des heures passées et prévoit par comparaison avec elles. Remplace le plan du 2026-11-25 (« lourd = XGBoost »), qui demandait de montrer d'abord ce que XGBoost n'arrive pas à faire.
+- Ce que XGBoost n'arrive pas à faire : corriger la surestimation de 2024. Avec le niveau récent et un poids plus fort sur les dernières années, son biais reste de +838 MW ; celui de TabPFN est de +154 MW, et l'écart de MAE entre les deux est établi.
+- Variables, communes aux deux modèles : calendrier, retards de 48 h et 168 h, température (observée pour apprendre, prévue la veille pour évaluer) et **niveau récent** (consommation moyenne des 7 et 28 jours connus à la décision, température aux heures des retards).
+- Réglages, choisis par validation croisée temporelle (3 plis) **dans 2012-2023 seulement** et figés dans `config.yaml` ; `make regler` refait les deux recherches :
+  - TabPFN : heures du contexte tirées dans les 2 dernières années (1 292 MW, contre 1 304 pour 4 ans et 1 341 pour toutes) ; 3 tirages de 1 000 heures, taille fixée par le temps de calcul et non par une recherche ;
+  - XGBoost : profondeur 8, poids divisé par deux tous les 4 ans, 259 arbres (arrêt précoce).
+- Résultat (validation 2024, météo prévue la veille, 8 283 heures communes, bloc `lourd` de `metrics.json`) :
+
+| Modèle | MAE | Biais | Coût des écarts | TabPFN moins ce modèle, IC 95 % |
+|---|---|---|---|---|
+| OLS avec température | 1 807 MW | +1 385 MW | 227 M€ | −694 MW [−812 ; −586] |
+| XGBoost | 1 265 MW | +838 MW | 163 M€ | −152 MW [−224 ; −80] |
+| **TabPFN** | **1 114 MW** | +154 MW | 160 M€ | |
+| RTE J-1, brute | 1 382 MW | −1 109 MW | 238 M€ | −269 MW [−373 ; −160] |
+| RTE J-1, corrigée | 1 005 MW | +22 MW | 148 M€ | +109 MW [+22 ; +200] |
+
+- Lecture : TabPFN bat nos autres modèles et la prévision brute de RTE. **La prévision corrigée de RTE reste devant.** En euros, TabPFN et XGBoost sont presque à égalité : le XGBoost surestime, ce qui coûte moins cher par MWh.
+- Reproductibilité : calcul toujours sur le processeur, même sur une machine qui a une carte graphique ; deux calculs donnent la même prévision. Le prix à payer : `make reproduce` passe d'une minute à plusieurs, dépend de PyTorch et télécharge les poids au premier lancement.
+- Limites : TabPFN est une boîte noire, plus difficile à expliquer que des arbres ; il ne voit que 2022-2023, donc peu de grands froids ; une seule année de validation.
+- Alternatives rejetées :
+  - garder XGBoost comme modèle lourd : plus rapide et plus lisible, mais moins précis, l'écart est établi ;
+  - la version 3.5 de TabPFN : elle demande un compte et une clé, donc l'équipe qui audite ne pourrait pas relancer `make reproduce` telle quelle ;
+  - arrêter l'entraînement du XGBoost sur la validation 2024 : elle servirait à la fois à régler et à mesurer, le score serait optimiste.
+- Garde-fou : `make compare` refuse de tourner tant que la règle du champion ci-dessous est le texte à trous. Avant, la présence du titre suffisait, et seul `heavy()` non écrit gardait le test 2025 fermé.
+- Preuve : `src/energie/lourd.py`, `src/energie/boosting.py` ; `tests/test_lourd.py`, `tests/test_boosting.py`.
+
 ## À écrire avant `make compare` (jalon 2)
 
 - **Règle du champion** : [quel modèle gagne, sur quelle métrique, avec quel intervalle, et ce qu'on fait en cas d'égalité]. Tant que ce titre n'est pas écrit ici, `make compare` refuse de tourner.

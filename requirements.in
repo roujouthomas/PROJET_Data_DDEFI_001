@@ -1,9 +1,11 @@
 # Les bibliothèques du projet, sans versions : requirements.lock fixe les versions exactes (pip freeze).
-# Pour régénérer le lock : pip install -r requirements.in && pip freeze > requirements.lock
+# Pour régénérer le lock : pip install -r requirements.in --extra-index-url https://download.pytorch.org/whl/cpu
+# && pip freeze, puis remettre les deux lignes torch (Linux et autres systèmes) et retirer nvidia-nccl-cu13.
 numpy
 pandas
 scikit-learn
 xgboost
+tabpfn
 pyyaml
 xlrd
 requests

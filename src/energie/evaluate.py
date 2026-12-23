@@ -3,7 +3,8 @@
 Pour l'ingénieur : MAE en MW et en %, RMSE, biais (erreur moyenne signée), part des heures sous-estimées.
 L'OLS avec météo (ols_meteo) est évalué avec la météo prévue la veille, qui manque avant le
 19 janvier 2024 : ses métriques portent sur moins d'heures. Le bloc "meteo" refait la comparaison
-de tous les modèles sur ces heures communes, avec les intervalles de confiance des écarts.
+de tous les modèles sur ces heures communes, avec les intervalles de confiance des écarts ;
+le bloc "lourd" fait de même sur les heures que couvre le modèle lourd (heavy).
 Pour le décideur : l'écart à la prévision J-1 de RTE (le seuil d'utilité), et le coût asymétrique
 des écarts dès que config.yaml donne le rapport entre sous-estimation et surestimation.
 
@@ -93,25 +94,33 @@ def evaluate_models(cfg: dict, fold: str = "validation") -> dict:
     cout_mwh = cfg.get("cout_mwh_eur")
     a0, a1 = cfg["split"][fold]
     out = {"pli": fold, "annees": [a0, a1], "ratio_cout_sous_sur": ratio, "cout_mwh_eur": cout_mwh, "modeles": {}}
-    from energie.meteo import bloc_meteo, predire_meteo  # import tardif : meteo importe ce module
+    from energie.boosting import predire  # imports tardifs : ces modules importent celui-ci
+    from energie.lourd import bloc_lourd
+    from energie.meteo import bloc_meteo, predire_meteo
 
     preds = {name: load_model(name).predict(X) for name in ("naive", "baseline")}
     m_meteo = load_model("ols_meteo")
     preds["ols_meteo"] = predire_meteo(m_meteo, df, cfg, "prevue")  # NaN sans prévision météo : heures ignorées
+    for name in ("xgboost", "heavy"):  # TabPFN prend plusieurs minutes sans carte graphique
+        preds[name] = predire(load_model(name), df, cfg, "prevue")
     for name, p in preds.items():
         out["modeles"][name] = metrics(y, p, ratio, cout_mwh)
     out["modeles"].update(references(df, y, cfg, fold, ratio, cout_mwh))
     biais = rte_bias_previous_year(cfg, fold)
     rte = {"reference_rte_j1": df[REFERENCE].to_numpy(), "reference_rte_j1_corrigee": df[REFERENCE].to_numpy() - biais}
     out["meteo"] = bloc_meteo(df, y, {"baseline": preds["baseline"], "ols_meteo": preds["ols_meteo"], **rte}, m_meteo, cfg)
+    out["lourd"] = bloc_lourd(df, y, {**{k: preds[k] for k in ("baseline", "ols_meteo", "xgboost", "heavy")}, **rte}, cfg)
     return out
 
 
 def print_table(res: dict) -> None:
     _lignes(res["modeles"])
-    if "meteo" in res:
-        b = res["meteo"]
-        print(f"\nMêmes {b['heures_avec_prevision']} heures (celles qui ont une prévision météo de la veille) :")
+    for bloc, cle, quoi in (("meteo", "heures_avec_prevision", "celles qui ont une prévision météo de la veille"),
+                            ("lourd", "heures_communes", "celles que couvrent aussi le XGBoost et le modèle lourd")):
+        if bloc not in res:
+            continue
+        b = res[bloc]
+        print(f"\nMêmes {b[cle]} heures ({quoi}) :")
         _lignes(b["modeles"])
         for k, v in b["ecarts_mae_ic95"].items():
             print(f"  écart de MAE {k:45s} {v['mw']:+7.1f} MW, IC 95 % [{v['ic95'][0]:+.1f} ; {v['ic95'][1]:+.1f}]")

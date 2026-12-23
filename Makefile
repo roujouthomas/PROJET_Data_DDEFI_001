@@ -10,13 +10,17 @@ data:            ## télécharge éCO₂mix (RTE), agrège par heure, vérifie l
 split:           ## la coupe figée par années : 2012-2023, 2024, 2025
 	$(PY) -m energie.split --config config.yaml
 
-train:           ## le modèle naïf (J-7), l'OLS et l'OLS avec météo (data/meteo_france.csv, versionné)
+train:           ## le naïf (J-7), l'OLS, l'OLS avec météo (data/meteo_france.csv, versionné) , le XGBoost et TabPFN
 	$(PY) -m energie.model --config config.yaml
+
+regler:          ## cherche les réglages du XGBoost et de TabPFN dans 2012-2023, à reporter dans config.yaml
+	$(PY) -m energie.boosting --config config.yaml
+	$(PY) -m energie.lourd --config config.yaml
 
 couts:           ## le coût d'un MWh d'écart en 2024 (prix RTE + spot), à reporter dans config.yaml
 	$(PY) -m energie.couts --check
 
-metrics:         ## les métriques sur la validation : metrics.json
+metrics:         ## les métriques sur la validation : metrics.json (quelques minutes, à cause de TabPFN)
 	$(PY) -m energie.evaluate --config config.yaml --out metrics.json
 
 sans2020:        ## l'OLS avec et sans 2020, sur la validation (DECISIONS.md, 2026-12-17)
@@ -25,7 +29,7 @@ sans2020:        ## l'OLS avec et sans 2020, sur la validation (DECISIONS.md, 20
 meteo:           ## reconstruit data/meteo_france.csv depuis Open-Meteo (réseau, ~10 min), vérifie l'empreinte
 	$(PY) -m energie.meteo --check
 
-compare:         ## jalon 2 : les trois modèles sur le test, une seule fois : compare.json
+compare:         ## jalon 2 : tous les modèles sur le test, une seule fois : compare.json
 	$(PY) -m energie.compare --config config.yaml --out compare.json
 
 predict:         ## batch : prévoir les heures d'un CSV (voir batch/predict.py)
@@ -40,4 +44,4 @@ app:             ## l'interface minimale
 clean:
 	rm -rf data/processed models/*.pkl metrics.json compare.json predictions.csv
 
-.PHONY: reproduce data split train couts metrics sans2020 meteo compare predict test app clean
+.PHONY: reproduce data split train regler couts metrics sans2020 meteo compare predict test app clean
