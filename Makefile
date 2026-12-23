@@ -26,6 +26,9 @@ metrics:         ## les métriques sur la validation : metrics.json (quelques mi
 sans2020:        ## l'OLS avec et sans 2020, sur la validation (DECISIONS.md, 2026-12-17)
 	$(PY) -m energie.sans_2020 --config config.yaml
 
+sousgroupes:     ## l'erreur de TabPFN par saison, type de jour et heure, sur la validation (MODEL_CARD.md)
+	$(PY) -m energie.sous_groupes --config config.yaml
+
 meteo:           ## reconstruit data/meteo_france.csv depuis Open-Meteo (réseau, ~10 min), vérifie l'empreinte
 	$(PY) -m energie.meteo --check
 
@@ -56,4 +59,4 @@ interface-modeles: ## les 60 entraînements de l'interface (1 à 2 h sans GPU) ;
 clean:
 	rm -rf data/processed models/*.pkl metrics.json compare.json predictions.csv
 
-.PHONY: reproduce data split train regler couts metrics sans2020 meteo compare predict test app interface interface-donnees interface-meteo interface-modeles clean
+.PHONY: reproduce data split train regler couts metrics sans2020 sousgroupes meteo compare predict test app interface interface-donnees interface-meteo interface-modeles clean
