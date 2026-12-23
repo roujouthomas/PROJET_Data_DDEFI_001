@@ -53,14 +53,14 @@ Si ce n'est pas le cas, l'un des quatre a bougé : données, code, graine, envir
 
 ## Le notebook complet
 
-`notebooks/projetDataEnergyForecast_propre.ipynb` est le notebook du projet : téléchargement éCO₂mix, exploration, régressions linéaires, météo (Open-Meteo), gradient boosting, synthèse. Il est commité sans ses sorties (règle du dépôt) : on les régénère en l'exécutant, son tableau de synthèse est produit par le code, sans chiffre saisi à la main, et ses graphiques et ce tableau sont exportés dans `docs/resultats/` (à commiter après chaque exécution).
+`notebooks/projetDataEnergyForecast_propre.ipynb` est le notebook du projet : téléchargement éCO₂mix, exploration, régressions linéaires, météo (Open-Meteo), gradient boosting, XGBoost et TabPFN, synthèse. Il est commité sans ses sorties (règle du dépôt) : on les régénère en l'exécutant, son tableau de synthèse est produit par le code, sans chiffre saisi à la main, et ses graphiques et ce tableau sont exportés dans `docs/resultats/` (à commiter après chaque exécution).
 
 | Parties | Source des données | Règles |
 |---|---|---|
 | A et B (téléchargement, exploration) | le jeu complet éCO₂mix 2012-2026, toutes colonnes, téléchargé par le notebook (`data/raw/eco2mix_national.csv`, non haché) | descriptif seulement : aucun modèle, aucun choix de variable |
-| C à F (modèles, météo, synthèse) | `energie.data`, `energie.split`, `energie.features` : définitives 2012-2025, coupe figée de `config.yaml`, graine du projet | retards ≥ 36 h, ni production ni échanges ni prévision RTE en variables, test 2025 jamais lu |
+| C à G (modèles, météo, modèle lourd, synthèse) | `energie.data`, `energie.split`, `energie.features` : définitives 2012-2025, coupe figée de `config.yaml`, graine du projet | retards ≥ 36 h, ni production ni échanges ni prévision RTE en variables, test 2025 jamais lu |
 
-La partie C contrôle ses chiffres contre `metrics.json` (même OLS, même validation 2024). La météo vient de `src/chargement_meteo.py` (13 villes pondérées par la population). Le gradient boosting du notebook est celui de scikit-learn (`HistGradientBoostingRegressor`), exploratoire : le XGBoost et TabPFN du dépôt sont dans `energie.boosting` et `energie.lourd`. La météo du notebook est la météo réalisée (ERA5), pas celle prévue la veille : ses résultats avec météo sont optimistes (`DECISIONS.md`, entrée du 2026-12-09).
+La partie C contrôle ses chiffres contre `metrics.json` (même OLS, même validation 2024). La météo vient de `data/meteo_france.csv` (13 villes pondérées par la population). Le gradient boosting du notebook est celui de scikit-learn (`HistGradientBoostingRegressor`), exploratoire : le XGBoost et TabPFN du dépôt sont dans `energie.boosting` et `energie.lourd`. Les parties D et E utilisent la météo réalisée (ERA5), donc leurs résultats sont optimistes. Les parties F.4 et F.5 utilisent la météo prévue la veille ; F.5 compare les quatre modèles avec et sans calendrier, avec et sans météo.
 
 ## Les modèles
 
@@ -94,6 +94,8 @@ mais pas encore RTE, même avec la température. Il surestime maintenant 2024 de
 TabPFN corrige presque toute cette surestimation. Il gagne 694 MW sur l'OLS avec température (IC 95 % [586 ; 812]), 152 MW sur le XGBoost (IC [80 ; 224]) et 269 MW sur la prévision brute de RTE (IC [160 ; 373]). Il reste 109 MW derrière la prévision corrigée (IC [22 ; 200]) : DECISIONS.md, 2026-12-23.
 
 TabPFN tourne sans carte graphique, en quelques minutes. Au premier lancement, il télécharge les poids publics de sa version 2 (Prior Labs) ; les données restent sur la machine.
+
+Ses chiffres dépendent du nombre d'heures qu'on lui montre. Le dépôt en montre 3 × 1 000, pour que `make reproduce` tourne partout. Sur Colab avec un GPU T4, le notebook en montre 3 × 10 000 : TabPFN descend à 1 025 MW et fait jeu égal avec la prévision corrigée de RTE (+20 MW, IC [−68 ; +117], écart non établi).
 La prévision brute de RTE est environ 1 100 MW sous le réalisé depuis 2023, de façon systématique (cahier des charges, section 3) :
 la vraie barre est la prévision corrigée de cet écart, mesuré sur l'année précédente.
 

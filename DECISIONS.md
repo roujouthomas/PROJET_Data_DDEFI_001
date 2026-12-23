@@ -136,6 +136,7 @@ Une décision sans alternative n'est pas une décision, c'est un constat.
 | RTE J-1, corrigée | 1 005 MW | +22 MW | 148 M€ | +109 MW [+22 ; +200] |
 
 - Lecture : TabPFN bat nos autres modèles et la prévision brute de RTE. **La prévision corrigée de RTE reste devant.** En euros, TabPFN et XGBoost sont presque à égalité : le XGBoost surestime, ce qui coûte moins cher par MWh.
+- Taille du contexte : la configuration du dépôt est 3 × 1 000 heures, sans carte graphique, pour que `make reproduce` donne les mêmes chiffres partout. Avec 3 × 10 000 heures sur un GPU T4 (notebook, Colab, 23/12), TabPFN fait 1 025 MW et l'écart avec RTE corrigée n'est plus établi (+20 MW [−68 ; +117]). La configuration du champion est à fixer avant d'ouvrir le test 2025.
 - Reproductibilité : calcul toujours sur le processeur, même sur une machine qui a une carte graphique ; deux calculs donnent la même prévision. Le prix à payer : `make reproduce` passe d'une minute à plusieurs, dépend de PyTorch et télécharge les poids au premier lancement.
 - Limites : TabPFN est une boîte noire, plus difficile à expliquer que des arbres ; il ne voit que 2022-2023, donc peu de grands froids ; une seule année de validation.
 - Alternatives rejetées :
